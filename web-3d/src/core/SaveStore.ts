@@ -1,5 +1,6 @@
 export type GraphicsPreset = 'low' | 'medium' | 'high' | 'ultra';
 export type CameraMode = 'chase' | 'close' | 'wide';
+export type Language = 'en' | 'bn';
 
 export interface KeymapConfig {
   left: string;
@@ -32,6 +33,7 @@ export interface MurirTinSave {
   graphicsPreset: GraphicsPreset;
   showFps: boolean;
   gamepadVibration: boolean;
+  language: Language;
   keymap: KeymapConfig;
 }
 
@@ -71,6 +73,7 @@ export function createDefaultSave(): MurirTinSave {
     graphicsPreset: 'high',
     showFps: false,
     gamepadVibration: true,
+    language: 'en',
     keymap: createDefaultKeymap(),
   };
 }
@@ -101,6 +104,7 @@ export class SaveStore {
           Array.isArray(parsed.unlockedHubs) && parsed.unlockedHubs.length > 0
             ? parsed.unlockedHubs
             : ['thakurgaon'],
+        language: parsed.language === 'bn' ? 'bn' : 'en',
         keymap: { ...def.keymap, ...(parsed.keymap ?? {}) },
       };
     } catch {

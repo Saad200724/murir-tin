@@ -1,24 +1,24 @@
 <!doctype html>
-<html lang="bn">
+<html lang="en">
   <head>
     <script>if(location.hostname==='murir-tin-peach.vercel.app'){location.replace('https://murirtin-express.vercel.app'+location.pathname+location.search+location.hash);}</script>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="theme-color" content="#ffbe0b" />
-    <meta name="description" content="মুড়ির টিন 3D — ঠাকুরগাঁও থেকে কক্সবাজার ৮৪০ কিমি! যমুনা, পদ্মা, মেঘনা, গোমতী ও কর্ণফুলী সেতু পাড়ি দিয়ে লাইভ পয়েন্ট টেবিলে নাম লেখাও!" />
+    <meta name="description" content="Murir Tin 3D — Drive 840 km from Thakurgaon to Cox's Bazar across Jamuna, Padma, Meghna, Gumti & Karnaphuli bridges!" />
     <meta property="og:type" content="website" />
     <meta property="og:url" content="https://murirtin-express.vercel.app/" />
-    <meta property="og:title" content="মুড়ির টিন 3D — ঠাকুরগাঁও ➔ কক্সবাজার বাস অ্যাডভেঞ্চার!" />
-    <meta property="og:description" content="ব্রেক নাই, লুকিং গ্লাস নাই! চাপানি মেরে পদ্মা ও যমুনা সেতু পার হও, লাইভ পয়েন্ট টেবিলে #1 ওস্তাদ হও!" />
+    <meta property="og:title" content="Murir Tin 3D — Thakurgaon to Cox's Bazar Bus Adventure!" />
+    <meta property="og:description" content="No brakes, no looking back! Overtake across Padma & Jamuna bridges and climb the live leaderboard!" />
     <meta property="og:image" content="https://murirtin-express.vercel.app/og-banner.jpg" />
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="মুড়ির টিন 3D — Explore Bangladesh" />
-    <meta name="twitter:description" content="ঠাকুরগাঁও থেকে কক্সবাজার ৮৪০ কিমি ৩ডি লোকাল বাস গেম!" />
+    <meta name="twitter:title" content="Murir Tin 3D — Explore Bangladesh" />
+    <meta name="twitter:description" content="Thakurgaon to Cox's Bazar 840 km 3D Bangladeshi Bus Game!" />
     <meta name="twitter:image" content="https://murirtin-express.vercel.app/og-banner.jpg" />
     <link rel="manifest" href="./manifest.webmanifest" />
-    <title>মুড়ির টিন 3D — ঠাকুরগাঁও ➔ কক্সবাজার!</title>
-    <script type="module" crossorigin src="./assets/index-wgwhm6AJ.js"></script>
-    <link rel="stylesheet" crossorigin href="./assets/index-BtZDzSco.css">
+    <title>Murir Tin 3D — Thakurgaon -> Cox's Bazar!</title>
+    <script type="module" crossorigin src="./assets/index--8pwoRbX.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-Cdm4kJDG.css">
   </head>
   <body>
     <main id="app">
@@ -31,16 +31,16 @@
       <div class="top-stack">
         <header id="top-hud" class="hud-bar">
           <div class="hud-left">
-            <div class="pill pill-taka" aria-live="polite" title="নগদ ভাড়া">
+            <div class="pill pill-taka" aria-live="polite" title="Fare">
               <span aria-hidden="true">৳</span>
               <strong id="hud-taka">250</strong>
             </div>
-            <div class="pill pill-score" aria-live="polite" title="মোট পয়েন্ট">
+            <div class="pill pill-score" aria-live="polite" title="Score">
               <span aria-hidden="true">🏆</span>
               <strong id="hud-score">0</strong>
             </div>
             <div class="pill pill-health" id="hud-health" aria-label="Bus gear health"></div>
-            <div class="pill pill-pax" title="বাদুড়ঝোলা যাত্রী">
+            <div class="pill pill-pax" title="Passengers">
               <span aria-hidden="true">👥</span>
               <strong id="hud-pax">6</strong>
             </div>
@@ -48,13 +48,13 @@
 
           <div class="hud-route">
             <div class="route-meta">
-              <span id="hud-stop-label" class="stop-badge">📍 ঠাকুরগাঁও ➔ দিনাজপুর ফ্লাইওভার</span>
+              <span id="hud-stop-label" class="stop-badge">📍 Thakurgaon ➔ Dinajpur Flyover</span>
               <span id="hud-km" class="km-badge">0.0 / 840 km</span>
               <span id="hud-speed" class="speed-badge">74 km/h</span>
               <span id="hud-combo" class="combo-badge hidden">x2</span>
               <span id="hud-wanted" class="wanted-badge hidden">⭐</span>
               <span id="hud-fps" class="fps-badge hidden">60 FPS</span>
-              <span id="hud-gamepad" class="gamepad-badge hidden" title="কন্ট্রোলার যুক্ত">🎮</span>
+              <span id="hud-gamepad" class="gamepad-badge hidden" title="Controller connected">🎮</span>
             </div>
             <div class="nitro-track" aria-label="Nitro charge">
               <div id="hud-nitro-fill" class="nitro-fill"></div>
@@ -62,13 +62,13 @@
           </div>
 
           <div class="hud-right">
-            <button id="btn-pause" type="button" class="icon-btn" aria-label="পজ মেনু (ESC)" title="ম্যাপ ও পজ মেনু (ESC)">
+            <button id="btn-pause" type="button" class="icon-btn" aria-label="Pause Menu (ESC)" title="Map & Pause Menu (ESC)">
               <span aria-hidden="true">⏸️</span>
             </button>
-            <button id="btn-leaderboard" type="button" class="icon-btn" aria-label="লাইভ পয়েন্ট টেবিল" title="লাইভ পয়েন্ট টেবিল">
+            <button id="btn-leaderboard" type="button" class="icon-btn" aria-label="Live Leaderboard" title="Live Leaderboard">
               <span aria-hidden="true">🏅</span>
             </button>
-            <button id="btn-garage" type="button" class="icon-btn" aria-label="ধোলাইখাল গ্যারেজ" title="গ্যারেজ">
+            <button id="btn-garage" type="button" class="icon-btn" aria-label="Dholaikhal Garage" title="Garage">
               <span aria-hidden="true">🔧</span>
             </button>
           </div>
@@ -89,6 +89,18 @@
           <div id="race-progress-bar" class="race-progress-track" aria-label="Race progress"></div>
         </div>
 
+        <div id="daily-hud-strip" class="daily-hud-strip hidden" aria-live="polite">
+          <div class="daily-hud-meta">
+            <span class="daily-hud-tag">📅 DAILY</span>
+            <span id="daily-hud-time" class="daily-hud-pill">⏱️ 0.0s / Target 60s</span>
+            <span id="daily-hud-hits" class="daily-hud-pill">💥 Collisions: 0/3</span>
+            <span id="daily-hud-dist" class="daily-hud-dist">📍 25.0 km left</span>
+          </div>
+          <div class="daily-progress-track" aria-label="Daily Challenge Progress">
+            <div id="daily-progress-fill" class="daily-progress-fill"></div>
+          </div>
+        </div>
+
         <aside id="helper-callout" class="helper-callout hidden" aria-live="polite">
           <span aria-hidden="true">📣</span>
           <strong id="helper-callout-text">বাম প্লাস্টিক ক্লিয়ার!</strong>
@@ -102,35 +114,35 @@
       </div>
 
       <!-- GTA V Corner Radar Mini-Map (Click or press M to expand full BD map!) -->
-      <button id="minimap-widget" type="button" class="minimap-widget hidden" aria-label="বাংলাদেশ ম্যাপ বড় করুন (M)">
+      <button id="minimap-widget" type="button" class="minimap-widget hidden" aria-label="Expand Bangladesh Map (M)">
         <canvas id="minimap-canvas" width="168" height="108"></canvas>
         <div class="minimap-bars">
           <div class="mm-bar"><span id="mm-health-fill" class="mm-health-fill"></span></div>
           <div class="mm-bar"><span id="mm-nitro-fill" class="mm-nitro-fill"></span></div>
         </div>
-        <span class="minimap-label">🗺️ ম্যাপ (M)</span>
+        <span class="minimap-label" data-i18n="minimapLabel">🗺️ Map (M)</span>
       </button>
 
       <!-- Bottom Driving Controls (Touch + Desktop Friendly) -->
       <footer id="drive-controls" class="drive-controls hidden">
         <div class="steer-pad">
-          <button id="btn-left" type="button" class="ctrl-btn steer-btn" aria-label="বামে চাপান">
-            <span aria-hidden="true">◀</span> বামে
+          <button id="btn-left" type="button" class="ctrl-btn steer-btn" aria-label="Steer Left" data-i18n-html="btnLeft">
+            <span aria-hidden="true">◀</span> Left
           </button>
-          <button id="btn-right" type="button" class="ctrl-btn steer-btn" aria-label="ডানে চাপান">
-            ডানে <span aria-hidden="true">▶</span>
+          <button id="btn-right" type="button" class="ctrl-btn steer-btn" aria-label="Steer Right" data-i18n-html="btnRight">
+            Right <span aria-hidden="true">▶</span>
           </button>
         </div>
 
         <div class="action-pad">
-          <button id="btn-horn" type="button" class="ctrl-btn horn-btn" aria-label="হর্ন বাজান">
-            <span aria-hidden="true">📢</span> হর্ন
+          <button id="btn-horn" type="button" class="ctrl-btn horn-btn" aria-label="Horn" data-i18n-html="btnHorn">
+            <span aria-hidden="true">📢</span> Horn
           </button>
-          <button id="btn-brake" type="button" class="ctrl-btn brake-btn" aria-label="ব্রেক ধরুন">
-            <span aria-hidden="true">🛑</span> ব্রেক
+          <button id="btn-brake" type="button" class="ctrl-btn brake-btn" aria-label="Brake" data-i18n-html="btnBrake">
+            <span aria-hidden="true">🛑</span> Brake
           </button>
-          <button id="btn-nitro" type="button" class="ctrl-btn nitro-btn" aria-label="নাইট্রো টান দিন">
-            <span aria-hidden="true">🔥</span> নাইট্রো
+          <button id="btn-nitro" type="button" class="ctrl-btn nitro-btn" aria-label="Nitro" data-i18n-html="btnNitro">
+            <span aria-hidden="true">🔥</span> Nitro
           </button>
         </div>
       </footer>
@@ -138,81 +150,106 @@
       <!-- Title / Splash Screen -->
       <section id="title-overlay" class="title-overlay" aria-labelledby="title-heading">
         <div class="title-card">
-          <div class="rickshaw-badge">ঠাকুরগাঁও ➔ কক্সবাজার (৮৪০ কিমি) • ৫ মহা-সেতু 🌉</div>
-          <h1 id="title-heading">মুড়ির টিন 3D</h1>
-          <p class="title-sub">
-            উত্তরের ধানক্ষেত থেকে যমুনা, ঢাকা মেট্রো, পদ্মা, মেঘনা ও কর্ণফুলী সেতু হয়ে কক্সবাজার মেরিন ড্রাইভ!
+          <div class="title-top-row">
+            <div class="rickshaw-badge" data-i18n="rickshawBadge">Thakurgaon ➔ Cox's Bazar (840 km) • 5 Mega Bridges 🌉</div>
+            <div class="lang-switch" role="group" aria-label="Language Switch">
+              <button type="button" class="lang-btn is-active" data-lang="en">EN</button>
+              <button type="button" class="lang-btn" data-lang="bn">BN</button>
+            </div>
+          </div>
+          <h1 id="title-heading" data-i18n="titleHeading">Murir Tin 3D</h1>
+          <p class="title-sub" data-i18n="titleSub">
+            Drive from northern paddy fields across Jamuna, Dhaka Metro, Padma, Meghna &amp; Karnaphuli bridges to Cox's Bazar Marine Drive!
           </p>
           <div id="title-challenge-banner" class="title-challenge-banner hidden"></div>
           <div class="title-best">
-            <span>সেরা স্কোর: <strong id="title-best-score">0</strong></span>
-            <span>জমা ভাড়া: <strong id="title-total-taka">৳ 250</strong></span>
+            <span><span data-i18n="bestScoreLabel">Best Score:</span> <strong id="title-best-score">0</strong></span>
+            <span><span data-i18n="totalTakaLabel">Banked Fare:</span> <strong id="title-total-taka">৳ 250</strong></span>
           </div>
           <div class="title-name-row">
-            <label for="input-player-name-title" class="sr-only">ওস্তাদের নাম</label>
+            <label for="input-player-name-title" class="sr-only">Driver Name</label>
             <input
               id="input-player-name-title"
               type="text"
               maxlength="24"
               autocomplete="nickname"
-              placeholder="আপনার নাম লিখুন (যেমন: ওস্তাদ সাআদ)"
+              placeholder="Enter your driver name (e.g. Saad)"
             />
           </div>
 
+          <!-- Deterministic Daily Challenge Card -->
+          <section id="daily-challenge-card" class="daily-menu-card" aria-label="Daily Challenge">
+            <div class="daily-card-head">
+              <strong class="daily-card-title">📅 DAILY #<span id="daily-menu-date">----</span></strong>
+              <div class="daily-card-badges">
+                <span id="daily-menu-streak" class="daily-streak-pill">🔥 0 Days</span>
+                <span id="daily-menu-countdown" class="daily-countdown-pill" title="Next Daily Challenge at 00:00 UTC">⏳ --:--:--</span>
+              </div>
+            </div>
+            <div id="daily-menu-meta" class="daily-card-meta"></div>
+            <p id="daily-menu-status" class="daily-card-status"></p>
+            <button id="btn-play-daily" type="button" class="btn-daily btn-big">
+              <span aria-hidden="true">⚡</span> Play Daily Challenge
+            </button>
+          </section>
+
           <!-- Primary Entry Mode Picker: Singleplayer vs Multiplayer (Play with Friends) -->
-          <div class="mode-picker" aria-label="গেম মোড বেছে নিন">
+          <div class="mode-picker" aria-label="Choose Game Mode">
             <button id="btn-mode-solo" type="button" class="mode-card mode-card-solo is-selected">
               <span class="mode-emoji" aria-hidden="true">🚌</span>
-              <strong>সিঙ্গেলপ্লেয়ার</strong>
-              <small>Singleplayer • ৮৪০ কিমি</small>
+              <strong data-i18n="modeSoloTitle">Singleplayer</strong>
+              <small data-i18n="modeSoloSub">Free Drive • 840 km</small>
             </button>
             <button id="btn-mode-multiplayer" type="button" class="mode-card mode-card-mp">
-              <span class="mode-pill">LIVE ২–৬ জন</span>
+              <span class="mode-pill" data-i18n="modeMpPill">LIVE 2–6P</span>
               <span class="mode-emoji" aria-hidden="true">🏁</span>
-              <strong>মাল্টিপ্লেয়ার</strong>
-              <small>Play with Friends</small>
+              <strong data-i18n="modeMpTitle">Multiplayer</strong>
+              <small data-i18n="modeMpSub">Play with Friends</small>
             </button>
           </div>
 
           <div id="solo-launch-box" class="solo-launch-box">
-            <label for="select-start-hub" class="sr-only">শুরুর জেলা</label>
-            <select id="select-start-hub" aria-label="শুরুর জেলা বেছে নিন"></select>
-            <button id="btn-start-drive" type="button" class="btn-primary btn-big">
-              <span aria-hidden="true">🚌</span> টান দেন ওস্তাদ! (SOLO PLAY)
+            <label for="select-start-hub" class="sr-only">Start District</label>
+            <select id="select-start-hub" aria-label="Select Start District"></select>
+            <button id="btn-start-drive" type="button" class="btn-primary btn-big" data-i18n-html="btnStartDrive">
+              <span aria-hidden="true">🚌</span> Start Free Drive (SOLO PLAY)
             </button>
           </div>
 
           <div class="title-actions">
             <div class="title-sub-actions">
-              <button id="btn-open-garage-title" type="button" class="btn-secondary">
-                <span aria-hidden="true">🔧</span> গ্যারেজ
+              <button id="btn-open-garage-title" type="button" class="btn-secondary" data-i18n-html="btnTitleGarage">
+                <span aria-hidden="true">🔧</span> Garage
               </button>
-              <button id="btn-open-leaderboard-title" type="button" class="btn-outline">
-                <span aria-hidden="true">🏅</span> পয়েন্ট টেবিল
+              <button id="btn-open-leaderboard-title" type="button" class="btn-outline" data-i18n-html="btnTitleLb">
+                <span aria-hidden="true">🏅</span> Leaderboard
               </button>
-              <button id="btn-open-pause-title" type="button" class="btn-outline">
-                <span aria-hidden="true">🗺️</span> ম্যাপ ও সেটিংস
+              <button id="btn-open-pause-title" type="button" class="btn-outline" data-i18n-html="btnTitlePause">
+                <span aria-hidden="true">🗺️</span> Map &amp; Settings
+              </button>
+              <button id="btn-open-onboarding-title" type="button" class="btn-outline" data-i18n-html="btnTitleGuide">
+                <span aria-hidden="true">❓</span> How to Play
               </button>
             </div>
           </div>
-          <p class="controls-tip"><strong>A/D</strong> চাপানো • <strong>Space</strong> হর্ন • <strong>Shift</strong> নাইট্রো • <strong>M</strong> ম্যাপ • <strong>ESC</strong> পজ • 🎮 কন্ট্রোলার সাপোর্টেড</p>
+          <p class="controls-tip" data-i18n-html="controlsTip"><strong>WASD / Arrows</strong> Drive • <strong>Space</strong> Brake/Horn • <strong>Shift</strong> Nitro • <strong>C</strong> Camera • <strong>M / ESC</strong> Map &amp; Pause</p>
         </div>
       </section>
 
       <!-- AAA 4-Tab Pause Menu (ESC / Mobile Back / M) -->
       <dialog id="pause-dialog" closedby="any" aria-labelledby="pause-title">
         <div class="dialog-header">
-          <h1 id="pause-title"><span aria-hidden="true">🎮</span> মুড়ির টিন পজ মেনু</h1>
+          <h1 id="pause-title" data-i18n-html="pauseTitle"><span aria-hidden="true">🎮</span> Murir Tin Pause Menu</h1>
           <form method="dialog">
-            <button type="submit" class="close-btn" value="close" aria-label="খেলায় ফিরুন">✕</button>
+            <button type="submit" class="close-btn" value="close" aria-label="Resume Game">✕</button>
           </form>
         </div>
 
-        <div class="pause-tablist" role="tablist" aria-label="পজ মেনু ট্যাব">
-          <button type="button" role="tab" id="tab-map" aria-selected="true">🗺️ ম্যাপ</button>
-          <button type="button" role="tab" id="tab-settings" aria-selected="false">⚙️ সেটিংস</button>
-          <button type="button" role="tab" id="tab-keymap" aria-selected="false">⌨️ কন্ট্রোল</button>
-          <button type="button" role="tab" id="tab-graphics" aria-selected="false">🖥️ গ্রাফিক্স</button>
+        <div class="pause-tablist" role="tablist" aria-label="Pause Menu Tabs">
+          <button type="button" role="tab" id="tab-map" aria-selected="true" data-i18n="tabMap">🗺️ Map</button>
+          <button type="button" role="tab" id="tab-settings" aria-selected="false" data-i18n="tabSettings">⚙️ Settings</button>
+          <button type="button" role="tab" id="tab-keymap" aria-selected="false" data-i18n="tabKeymap">⌨️ Controls</button>
+          <button type="button" role="tab" id="tab-graphics" aria-selected="false" data-i18n="tabGraphics">🖥️ Graphics</button>
         </div>
 
         <div id="panel-map" role="tabpanel" aria-labelledby="tab-map" class="pause-tabpanel">
@@ -221,59 +258,66 @@
 
         <div id="panel-settings" role="tabpanel" aria-labelledby="tab-settings" class="pause-tabpanel" hidden>
           <div class="settings-rows">
+            <div class="toggle-row">
+              <span data-i18n="lblLang">🌐 Language / ভাষা</span>
+              <select id="select-language" aria-label="Language">
+                <option value="en">English (EN)</option>
+                <option value="bn">বাংলা (BN)</option>
+              </select>
+            </div>
             <label class="toggle-row">
-              <span><span aria-hidden="true">🔊</span> সাউন্ড ও হর্ন চালু</span>
+              <span data-i18n-html="lblSfxToggle"><span aria-hidden="true">🔊</span> Sound &amp; Horn Enabled</span>
               <input id="toggle-sfx" type="checkbox" checked />
             </label>
             <label class="range-row">
-              <span>হর্ন ও স্পার্ক ভলিউম</span>
+              <span data-i18n="lblSfxVol">Horn &amp; Spark Volume</span>
               <input id="range-sfx-vol" type="range" min="0" max="100" value="85" />
             </label>
             <label class="range-row">
-              <span>ইঞ্জিন সাউন্ড ভলিউম</span>
+              <span data-i18n="lblEngineVol">Engine Sound Volume</span>
               <input id="range-engine-vol" type="range" min="0" max="100" value="70" />
             </label>
             <label class="range-row">
-              <span>স্টিয়ারিং সেন্সিটিভিটি</span>
+              <span data-i18n="lblSteerSens">Steering Sensitivity</span>
               <input id="range-steer-sens" type="range" min="60" max="160" value="100" />
             </label>
             <div class="toggle-row">
-              <span>📷 ক্যামেরা অ্যাঙ্গেল</span>
-              <select id="select-camera-mode" aria-label="ক্যামেরা অ্যাঙ্গেল">
-                <option value="chase">ক্লাসিক চেজ (Chase)</option>
-                <option value="close">ক্লোজ অ্যাকশন (Close)</option>
-                <option value="wide">ওয়াইড হাইওয়ে (Wide)</option>
+              <span data-i18n="lblCameraMode">📷 Camera Angle</span>
+              <select id="select-camera-mode" aria-label="Camera Angle">
+                <option value="chase" data-i18n="camChase">Classic Chase</option>
+                <option value="close" data-i18n="camClose">Close Action</option>
+                <option value="wide" data-i18n="camWide">Wide Highway</option>
               </select>
             </div>
-            <button id="btn-reset-save" type="button" class="btn-outline">
-              <span aria-hidden="true">🔄</span> সব লোকাল ডাটা রিসেট করুন
+            <button id="btn-reset-save" type="button" class="btn-outline" data-i18n-html="btnResetSave">
+              <span aria-hidden="true">🔄</span> Reset All Local Data
             </button>
           </div>
         </div>
 
         <div id="panel-keymap" role="tabpanel" aria-labelledby="tab-keymap" class="pause-tabpanel" hidden>
-          <p class="keymap-hint">যেকোনো বাটনে ক্লিক করে নতুন কীবোর্ড কী চাপুন (মোবাইলে অন-স্ক্রিন বাটন ও ড্র্যাগ কাজ করবে):</p>
+          <p class="keymap-hint" data-i18n="keymapHint">Click any button and press a new key to rebind (on-screen buttons &amp; drag steering work on mobile):</p>
           <div id="keymap-list" class="keymap-list"></div>
-          <button id="btn-reset-keymap" type="button" class="btn-outline">↩️ ডিফল্ট কন্ট্রোল</button>
+          <button id="btn-reset-keymap" type="button" class="btn-outline" data-i18n="btnResetKeymap">↩️ Default Controls</button>
 
           <div class="gamepad-card">
             <div class="gamepad-card-head">
-              <strong>🎮 গেমপ্যাড / কন্ট্রোলার (Xbox / PS / Bluetooth)</strong>
-              <span id="gamepad-status-pill" class="gamepad-status">⚪ যুক্ত নেই — যেকোনো বাটন চাপুন</span>
+              <strong data-i18n="gpTitle">🎮 Gamepad / Controller (Xbox / PS / Bluetooth)</strong>
+              <span id="gamepad-status-pill" class="gamepad-status">⚪ Not connected — press any button</span>
             </div>
             <label class="toggle-row">
-              <span>📳 কন্ট্রোলার ভাইব্রেশন (Rumble)</span>
+              <span data-i18n="gpVibLabel">📳 Controller Vibration (Rumble)</span>
               <input id="toggle-gamepad-vib" type="checkbox" checked />
             </label>
             <div class="gamepad-legend">
-              <div class="gp-chip"><span>Left Stick / D-Pad</span><strong>বামে / ডানে চাপানো</strong></div>
-              <div class="gp-chip"><span>RT / R2 / ▲</span><strong>গতি বাড়ানো</strong></div>
-              <div class="gp-chip"><span>LT / L2 / B / ○</span><strong>ব্রেক ধরা</strong></div>
-              <div class="gp-chip"><span>A / ✕ / RB / R1</span><strong>🔥 নাইট্রো টান</strong></div>
-              <div class="gp-chip"><span>X / □ / LB / L1</span><strong>📢 হাইড্রোলিক হর্ন</strong></div>
-              <div class="gp-chip"><span>Y / △</span><strong>📷 ক্যামেরা অ্যাঙ্গেল</strong></div>
-              <div class="gp-chip"><span>Select / Share</span><strong>🗺️ বাংলাদেশ ম্যাপ</strong></div>
-              <div class="gp-chip"><span>Start / Options</span><strong>⏸️ পজ / শুরু</strong></div>
+              <div class="gp-chip"><span>Left Stick / D-Pad</span><strong data-i18n="gpSteer">Steer Left / Right</strong></div>
+              <div class="gp-chip"><span>RT / R2 / ▲</span><strong data-i18n="gpAccel">Accelerate</strong></div>
+              <div class="gp-chip"><span>LT / L2 / B / ○</span><strong data-i18n="gpBrake">Brake</strong></div>
+              <div class="gp-chip"><span>A / ✕ / RB / R1</span><strong data-i18n="gpNitro">🔥 Nitro Boost</strong></div>
+              <div class="gp-chip"><span>X / □ / LB / L1</span><strong data-i18n="gpHorn">📢 Hydraulic Horn</strong></div>
+              <div class="gp-chip"><span>Y / △</span><strong data-i18n="gpCam">📷 Camera Angle</strong></div>
+              <div class="gp-chip"><span>Select / Share</span><strong data-i18n="gpMap">🗺️ Bangladesh Map</strong></div>
+              <div class="gp-chip"><span>Start / Options</span><strong data-i18n="gpPause">⏸️ Pause / Start</strong></div>
             </div>
           </div>
         </div>
@@ -281,60 +325,60 @@
         <div id="panel-graphics" role="tabpanel" aria-labelledby="tab-graphics" class="pause-tabpanel" hidden>
           <div class="settings-rows">
             <div class="toggle-row">
-              <span>🖥️ গ্রাফিক্স কোয়ালিটি</span>
-              <select id="select-graphics" aria-label="গ্রাফিক্স কোয়ালিটি">
-                <option value="low">Low (বাজেট ফোন / 60 FPS)</option>
-                <option value="medium">Medium (ব্যালেন্সড)</option>
-                <option value="high">High (হাই কোয়ালিটি)</option>
-                <option value="ultra">Ultra (ম্যাক্স রেজোলিউশন)</option>
+              <span data-i18n="lblGraphicsQuality">🖥️ Graphics Quality</span>
+              <select id="select-graphics" aria-label="Graphics Quality">
+                <option value="low" data-i18n="gfxLow">Low (Budget / 60 FPS)</option>
+                <option value="medium" data-i18n="gfxMed">Medium (Balanced)</option>
+                <option value="high" data-i18n="gfxHigh">High (High Quality)</option>
+                <option value="ultra" data-i18n="gfxUltra">Ultra (Max Resolution)</option>
               </select>
             </div>
             <label class="toggle-row">
-              <span>📊 স্ক্রিনে লাইভ FPS কাউন্টার দেখান</span>
+              <span data-i18n="lblShowFps">📊 Show Live FPS Counter</span>
               <input id="toggle-fps" type="checkbox" />
             </label>
           </div>
         </div>
 
         <div class="pause-footer">
-          <button id="btn-pause-resume" type="button" class="btn-primary">▶️ খেলা চালিয়ে যান</button>
-          <button id="btn-pause-restart" type="button" class="btn-secondary">🔄 নতুন ট্রিপ</button>
-          <button id="btn-pause-home" type="button" class="btn-outline">🏠 হোম</button>
+          <button id="btn-pause-resume" type="button" class="btn-primary" data-i18n="btnPauseResume">▶️ Resume</button>
+          <button id="btn-pause-restart" type="button" class="btn-secondary" data-i18n="btnPauseRestart">🔄 Restart Run</button>
+          <button id="btn-pause-home" type="button" class="btn-outline" data-i18n="btnPauseHome">🏠 Home</button>
         </div>
       </dialog>
 
       <!-- 1. Dholaikhal 3D Bus Showroom & Upgrades Dialog -->
       <dialog id="garage-dialog" closedby="any" aria-labelledby="garage-title">
         <div class="dialog-header">
-          <h1 id="garage-title"><span aria-hidden="true">🚌</span> ধোলাইখাল ৩ডি বাস শোরুম</h1>
+          <h1 id="garage-title" data-i18n-html="garageTitle"><span aria-hidden="true">🚌</span> Dholaikhal 3D Bus Showroom</h1>
           <div class="garage-header-right">
-            <span class="garage-balance">ক্যাশ: <strong id="garage-taka">৳ 250</strong></span>
+            <span class="garage-balance"><span data-i18n="garageCash">Cash:</span> <strong id="garage-taka">৳ 250</strong></span>
             <form method="dialog">
-              <button type="submit" class="close-btn" value="close" aria-label="গ্যারেজ বন্ধ করুন" autofocus>✕</button>
+              <button type="submit" class="close-btn" value="close" aria-label="Close Garage" autofocus>✕</button>
             </form>
           </div>
         </div>
 
-        <div class="pause-tablist" role="tablist" aria-label="গ্যারেজ ট্যাব">
-          <button type="button" role="tab" id="gtab-showroom" aria-selected="true">🚌 ৩ডি বাস শোরুম</button>
-          <button type="button" role="tab" id="gtab-upgrades" aria-selected="false">⚙️ ইঞ্জিন ও পার্টস</button>
+        <div class="pause-tablist" role="tablist" aria-label="Garage Tabs">
+          <button type="button" role="tab" id="gtab-showroom" aria-selected="true" data-i18n="gtabShowroom">🚌 3D Bus Showroom</button>
+          <button type="button" role="tab" id="gtab-upgrades" aria-selected="false" data-i18n="gtabUpgrades">⚙️ Engine &amp; Parts</button>
         </div>
 
         <div id="gpanel-showroom" role="tabpanel" aria-labelledby="gtab-showroom" class="showroom-panel">
           <div class="showroom-stage-wrap">
             <div id="showroom-stage" class="showroom-stage" aria-label="360 degree 3D bus preview"></div>
-            <button id="btn-bus-prev" type="button" class="showroom-nav prev" aria-label="আগের বাস">◀</button>
-            <button id="btn-bus-next" type="button" class="showroom-nav next" aria-label="পরের বাস">▶</button>
-            <span class="showroom-drag-hint">↻ ৩৬০° ঘুরিয়ে দেখুন</span>
+            <button id="btn-bus-prev" type="button" class="showroom-nav prev" aria-label="Previous Bus">◀</button>
+            <button id="btn-bus-next" type="button" class="showroom-nav next" aria-label="Next Bus">▶</button>
+            <span class="showroom-drag-hint" data-i18n="showroomDragHint">↻ Drag to rotate 360°</span>
           </div>
 
           <div class="showroom-meta">
             <div class="showroom-title-row">
               <div>
-                <h2 id="showroom-bus-name">মুড়ির টিন ক্লাসিক</h2>
+                <h2 id="showroom-bus-name">Murir Tin Classic</h2>
                 <span id="showroom-bus-route" class="showroom-route"></span>
               </div>
-              <button id="btn-bus-action" type="button" class="btn-primary">সিলেক্টেড ✓</button>
+              <button id="btn-bus-action" type="button" class="btn-primary">Selected ✓</button>
             </div>
             <p id="showroom-bus-tagline" class="showroom-tagline"></p>
             <div id="showroom-stats" class="showroom-stats"></div>
@@ -350,41 +394,41 @@
       <!-- 2. Game Over Viral Meme Scorecard + Live Leaderboard Submit Dialog -->
       <dialog id="gameover-dialog" closedby="none" aria-labelledby="gameover-title">
         <div class="dialog-header">
-          <h1 id="gameover-title"><span aria-hidden="true">💥</span> ওস্তাদ, মুড়ির টিন উল্টায়ে গেছে!</h1>
+          <h1 id="gameover-title" data-i18n-html="gameoverTitle"><span aria-hidden="true">💥</span> Bus Crashed, Driver!</h1>
         </div>
         <canvas id="scorecard-canvas" class="scorecard-preview" aria-label="Viral Meme Scorecard"></canvas>
 
         <form id="leaderboard-submit-form" class="lb-submit-box">
-          <label for="input-player-name-gameover" class="lb-submit-label">🏅 লাইভ পয়েন্ট টেবিলে স্কোর সেভ করুন</label>
+          <label for="input-player-name-gameover" class="lb-submit-label" data-i18n="lbSubmitLabel">🏅 Save Score to Live Leaderboard</label>
           <div class="lb-submit-row">
             <input
               id="input-player-name-gameover"
               type="text"
               maxlength="24"
               autocomplete="nickname"
-              placeholder="আপনার নাম লিখুন..."
+              placeholder="Enter your name..."
             />
-            <button id="btn-submit-score" type="submit" class="btn-secondary">💾 সেভ</button>
+            <button id="btn-submit-score" type="submit" class="btn-secondary" data-i18n="btnSubmitScore">💾 Save</button>
           </div>
           <p id="leaderboard-submit-status" class="share-feedback" aria-live="polite"></p>
         </form>
 
         <div class="gameover-actions">
-          <button id="btn-retry-now" type="button" class="btn-primary btn-big" autofocus>
-            <span aria-hidden="true">⚡</span> আবার টান দেন! (Instant Retry)
+          <button id="btn-retry-now" type="button" class="btn-primary btn-big" autofocus data-i18n-html="btnRetryNow">
+            <span aria-hidden="true">⚡</span> Instant Retry
           </button>
           <button id="btn-revive-mistry" type="button" class="btn-secondary">
-            <span aria-hidden="true">🔧</span> ধোলাইখাল ফ্রি রিভাইভ (Keep Score!)
+            <span aria-hidden="true">🔧</span> Dholaikhal Free Revive (Keep Score!)
           </button>
           <div class="share-row">
-            <button id="btn-download-card" type="button" class="btn-outline">
-              <span aria-hidden="true">📥</span> মিম কার্ড
+            <button id="btn-download-card" type="button" class="btn-outline" data-i18n-html="btnDownloadCard">
+              <span aria-hidden="true">📥</span> Meme Card
             </button>
-            <button id="btn-copy-flex" type="button" class="btn-outline">
-              <span aria-hidden="true">⚔️</span> চ্যালেঞ্জ লিংক কপি
+            <button id="btn-copy-flex" type="button" class="btn-outline" data-i18n-html="btnCopyFlex">
+              <span aria-hidden="true">⚔️</span> Copy Challenge Link
             </button>
-            <button id="btn-open-lb-gameover" type="button" class="btn-outline">
-              <span aria-hidden="true">🏅</span> পয়েন্ট টেবিল
+            <button id="btn-open-lb-gameover" type="button" class="btn-outline" data-i18n-html="btnOpenLbGameover">
+              <span aria-hidden="true">🏅</span> Leaderboard
             </button>
           </div>
           <p id="share-feedback" class="share-feedback" aria-live="polite"></p>
@@ -394,30 +438,30 @@
       <!-- 3. Global Live Leaderboard Dialog -->
       <dialog id="leaderboard-dialog" closedby="any" aria-labelledby="lb-title">
         <div class="dialog-header">
-          <h1 id="lb-title"><span aria-hidden="true">🏅</span> লাইভ পয়েন্ট টেবিল</h1>
+          <h1 id="lb-title" data-i18n-html="lbTitle"><span aria-hidden="true">🏅</span> Live Leaderboard</h1>
           <form method="dialog">
-            <button type="submit" class="close-btn" value="close" aria-label="পয়েন্ট টেবিল বন্ধ করুন" autofocus>✕</button>
+            <button type="submit" class="close-btn" value="close" aria-label="Close Leaderboard" autofocus>✕</button>
           </form>
         </div>
 
         <div class="lb-toolbar">
-          <span id="lb-meta" class="lb-meta">লোড হচ্ছে...</span>
+          <span id="lb-meta" class="lb-meta">Loading...</span>
           <div class="lb-toolbar-actions">
             <a id="lb-json-link" class="lb-json-link hidden" href="#" target="_blank" rel="noopener noreferrer">JSON ↗</a>
-            <button id="btn-refresh-lb" type="button" class="btn-outline">🔄 রিফ্রেশ</button>
+            <button id="btn-refresh-lb" type="button" class="btn-outline" data-i18n="btnRefreshLb">🔄 Refresh</button>
           </div>
         </div>
 
         <div tabindex="0" role="region" aria-labelledby="lb-caption" class="table-wrapper">
           <table class="lb-table">
-            <caption id="lb-caption" class="sr-only">মুড়ির টিন 3D ওয়েবসাইটের সব ওস্তাদের লাইভ হাই-স্কোর</caption>
+            <caption id="lb-caption" class="sr-only">Live high scores for Murir Tin 3D drivers</caption>
             <thead>
               <tr>
-                <th scope="col">র‍্যাংক</th>
-                <th scope="col">ওস্তাদের নাম</th>
-                <th scope="col">পয়েন্ট</th>
-                <th scope="col">লোকেশন ও দূরত্ব</th>
-                <th scope="col">সেতু পার</th>
+                <th scope="col" data-i18n="lbColRank">Rank</th>
+                <th scope="col" data-i18n="lbColName">Driver Name</th>
+                <th scope="col" data-i18n="lbColScore">Score</th>
+                <th scope="col" data-i18n="lbColStop">Location &amp; Distance</th>
+                <th scope="col" data-i18n="lbColBridge">Bridges</th>
               </tr>
             </thead>
             <tbody id="lb-tbody"></tbody>
@@ -428,40 +472,40 @@
       <!-- 4. Friends Multiplayer Racing Lobby Dialog -->
       <dialog id="multiplayer-dialog" closedby="any" aria-labelledby="mp-title">
         <div class="dialog-header">
-          <h1 id="mp-title"><span aria-hidden="true">🏁</span> বন্ধুদের সাথে রেস (Play with Friends)</h1>
+          <h1 id="mp-title" data-i18n-html="mpTitle"><span aria-hidden="true">🏁</span> Play with Friends</h1>
           <form method="dialog">
-            <button type="submit" class="close-btn" value="close" aria-label="মাল্টিপ্লেয়ার মেনু বন্ধ করুন">✕</button>
+            <button type="submit" class="close-btn" value="close" aria-label="Close Multiplayer">✕</button>
           </form>
         </div>
 
         <div id="mp-setup-view" class="mp-view">
-          <div class="pause-tablist" role="tablist" aria-label="মাল্টিপ্লেয়ার অপশন">
-            <button type="button" role="tab" id="mptab-create" aria-selected="true">➕ রুম তৈরি করুন</button>
-            <button type="button" role="tab" id="mptab-join" aria-selected="false">🔗 রুমে যোগ দিন</button>
+          <div class="pause-tablist" role="tablist" aria-label="Multiplayer Options">
+            <button type="button" role="tab" id="mptab-create" aria-selected="true" data-i18n="mptabCreate">➕ Create Room</button>
+            <button type="button" role="tab" id="mptab-join" aria-selected="false" data-i18n="mptabJoin">🔗 Join Room</button>
           </div>
 
           <div id="mppanel-create" role="tabpanel" aria-labelledby="mptab-create" class="mp-tabpanel">
             <div class="settings-rows">
               <label class="mp-field">
-                <span>ওস্তাদের নাম</span>
-                <input id="mp-name-create" type="text" maxlength="24" autocomplete="nickname" placeholder="আপনার নাম..." autofocus />
+                <span data-i18n="mpDriverName">Driver Name</span>
+                <input id="mp-name-create" type="text" maxlength="24" autocomplete="nickname" placeholder="Your name..." autofocus />
               </label>
               <label class="mp-field">
-                <span>রেসের রুট বেছে নিন</span>
-                <select id="mp-route-select" aria-label="রেসের রুট"></select>
+                <span data-i18n="mpRouteLabel">Select Race Route</span>
+                <select id="mp-route-select" aria-label="Race Route"></select>
               </label>
               <div id="mp-custom-route-row" class="mp-custom-route-row hidden">
                 <label class="mp-field">
-                  <span>শুরু</span>
-                  <select id="mp-custom-start" aria-label="শুরুর স্টপেজ"></select>
+                  <span data-i18n="mpStartStop">Start</span>
+                  <select id="mp-custom-start" aria-label="Start Stop"></select>
                 </label>
                 <label class="mp-field">
-                  <span>শেষ</span>
-                  <select id="mp-custom-end" aria-label="শেষের স্টপেজ"></select>
+                  <span data-i18n="mpEndStop">Finish</span>
+                  <select id="mp-custom-end" aria-label="Finish Stop"></select>
                 </label>
               </div>
-              <button id="btn-mp-create" type="button" class="btn-primary btn-big">
-                🏁 প্রাইভেট রুম তৈরি করুন
+              <button id="btn-mp-create" type="button" class="btn-primary btn-big" data-i18n="btnMpCreate">
+                🏁 Create Private Room
               </button>
             </div>
           </div>
@@ -469,15 +513,15 @@
           <div id="mppanel-join" role="tabpanel" aria-labelledby="mptab-join" class="mp-tabpanel" hidden>
             <div class="settings-rows">
               <label class="mp-field">
-                <span>ওস্তাদের নাম</span>
-                <input id="mp-name-join" type="text" maxlength="24" autocomplete="nickname" placeholder="আপনার নাম..." />
+                <span data-i18n="mpDriverName">Driver Name</span>
+                <input id="mp-name-join" type="text" maxlength="24" autocomplete="nickname" placeholder="Your name..." />
               </label>
               <label class="mp-field">
-                <span>বন্ধুর রুম কোড</span>
-                <input id="mp-join-code" type="text" maxlength="8" autocapitalize="characters" placeholder="যেমন: K7M9P" />
+                <span data-i18n="mpFriendCode">Friend's Room Code</span>
+                <input id="mp-join-code" type="text" maxlength="8" autocapitalize="characters" placeholder="e.g. K7M9P" />
               </label>
-              <button id="btn-mp-join" type="button" class="btn-secondary btn-big">
-                🚌 রুমে ঢুকুন
+              <button id="btn-mp-join" type="button" class="btn-secondary btn-big" data-i18n="btnMpJoin">
+                🚌 Join Room
               </button>
             </div>
           </div>
@@ -488,29 +532,29 @@
         <div id="mp-lobby-view" class="mp-view hidden">
           <div class="mp-room-hero">
             <div>
-              <span class="mp-code-label">রুম কোড</span>
+              <span class="mp-code-label" data-i18n="mpCodeLabel">Room Code</span>
               <strong id="mp-room-code-display" class="mp-code-value">-----</strong>
             </div>
             <div class="mp-route-summary">
-              <strong id="mp-lobby-route-label">বগুড়া ➔ সিরাজগঞ্জ</strong>
-              <span id="mp-lobby-route-sub">অপেক্ষা করা হচ্ছে...</span>
+              <strong id="mp-lobby-route-label">Bogura ➔ Sirajganj</strong>
+              <span id="mp-lobby-route-sub">Waiting...</span>
             </div>
           </div>
 
           <div class="mp-invite-row">
-            <label for="mp-invite-url" class="sr-only">ইনভাইট লিংক</label>
+            <label for="mp-invite-url" class="sr-only">Invite Link</label>
             <input id="mp-invite-url" type="text" readonly value="" />
             <span class="copy">
-              <button type="button" class="copy-button btn-outline" command="--copy" commandfor="mp-invite-url" aria-label="ইনভাইট লিংক কপি করুন">
-                📋 লিংক কপি
+              <button type="button" class="copy-button btn-outline" command="--copy" commandfor="mp-invite-url" aria-label="Copy invite link" data-i18n="btnMpCopyLink">
+                📋 Copy Link
               </button>
               <span class="tip" role="status"></span>
             </span>
           </div>
 
           <div id="mp-host-route-wrap" class="toggle-row hidden">
-            <span>🗺️ রুট পরিবর্তন (হোস্ট)</span>
-            <select id="mp-lobby-route-select" aria-label="লবি রুট পরিবর্তন"></select>
+            <span data-i18n="mpHostRouteChange">🗺️ Change Route (Host)</span>
+            <select id="mp-lobby-route-select" aria-label="Change Lobby Route"></select>
           </div>
 
           <div id="mp-player-list" class="mp-player-list" aria-live="polite"></div>
@@ -518,10 +562,10 @@
           <p id="mp-lobby-status" class="share-feedback" aria-live="polite"></p>
 
           <div class="mp-lobby-actions">
-            <button id="btn-mp-ready" type="button" class="btn-secondary">✅ আমি রেডি!</button>
-            <button id="btn-mp-start" type="button" class="btn-primary hidden">🏁 রেস শুরু করুন!</button>
-            <button id="btn-mp-garage" type="button" class="btn-outline">🔧 বাস পাল্টান</button>
-            <button id="btn-mp-leave" type="button" class="btn-outline">🚪 রুম ছাড়ুন</button>
+            <button id="btn-mp-ready" type="button" class="btn-secondary">✅ I'm Ready!</button>
+            <button id="btn-mp-start" type="button" class="btn-primary hidden" data-i18n="btnMpStart">🏁 Start Race!</button>
+            <button id="btn-mp-garage" type="button" class="btn-outline" data-i18n="btnMpGarage">🔧 Change Bus</button>
+            <button id="btn-mp-leave" type="button" class="btn-outline" data-i18n="btnMpLeave">🚪 Leave Room</button>
           </div>
         </div>
       </dialog>
@@ -529,7 +573,7 @@
       <!-- 5. Multiplayer Podium & Results Dialog -->
       <dialog id="race-result-dialog" closedby="none" aria-labelledby="race-res-title">
         <div class="dialog-header">
-          <h1 id="race-res-title"><span aria-hidden="true">🏆</span> রেস ফলাফল (Podium)</h1>
+          <h1 id="race-res-title" data-i18n-html="raceResTitle"><span aria-hidden="true">🏆</span> Race Results (Podium)</h1>
         </div>
         <canvas id="race-podium-canvas" class="scorecard-preview" aria-label="Multiplayer Race Podium Scorecard"></canvas>
         <div id="race-reward-banner" class="title-challenge-banner"></div>
@@ -537,12 +581,97 @@
         <p id="race-result-status" class="share-feedback" aria-live="polite"></p>
         <div class="gameover-actions">
           <button id="btn-race-rematch" type="button" class="btn-primary btn-big" autofocus>
-            🔄 আরেক ম্যাচ দে! (Rematch)
+            🔄 Rematch!
           </button>
           <div class="share-row">
-            <button id="btn-race-download" type="button" class="btn-secondary">📥 পোডিয়াম কার্ড</button>
-            <button id="btn-race-copy-result" type="button" class="btn-outline">📋 রেজাল্ট কপি</button>
-            <button id="btn-race-home" type="button" class="btn-outline">🏠 হোম</button>
+            <button id="btn-race-download" type="button" class="btn-secondary" data-i18n="btnRaceDownload">📥 Podium Card</button>
+            <button id="btn-race-copy-result" type="button" class="btn-outline" data-i18n="btnRaceCopy">📋 Copy Result</button>
+            <button id="btn-race-home" type="button" class="btn-outline" data-i18n="btnRaceHome">🏠 Home</button>
+          </div>
+        </div>
+      </dialog>
+
+      <!-- 6. Daily Challenge End-of-Run Score Card Dialog -->
+      <dialog id="daily-result-dialog" closedby="none" aria-labelledby="daily-res-title">
+        <div class="dialog-header">
+          <h1 id="daily-res-title">✅ DAILY CHALLENGE CLEARED</h1>
+        </div>
+        <p id="daily-res-subtitle" class="daily-res-subtitle"></p>
+
+        <div class="daily-result-grid">
+          <div class="daily-stat-tile">
+            <span>⏱️ Time vs Target</span>
+            <strong id="daily-res-time">0.0s / 60s</strong>
+          </div>
+          <div class="daily-stat-tile">
+            <span>💥 Collisions</span>
+            <strong id="daily-res-hits">0 / 3</strong>
+          </div>
+          <div class="daily-stat-tile">
+            <span>🏆 Final Score</span>
+            <strong id="daily-res-score">0 / 1000</strong>
+          </div>
+          <div class="daily-stat-tile">
+            <span>🔥 Daily Streak</span>
+            <strong id="daily-res-streak">0 Days</strong>
+            <small id="daily-res-countdown">Next in --:--:--</small>
+          </div>
+        </div>
+
+        <pre id="daily-share-summary" class="daily-share-pre" tabindex="0"></pre>
+
+        <div class="gameover-actions">
+          <button id="btn-daily-replay" type="button" class="btn-primary btn-big" autofocus data-i18n="btnDailyReplay">
+            🔁 Replay Daily Challenge
+          </button>
+          <div class="share-row">
+            <span class="copy">
+              <button
+                type="button"
+                class="copy-button btn-secondary"
+                command="--copy"
+                commandfor="daily-share-summary"
+                data-i18n="btnDailyCopy"
+              >
+                📋 Copy Result
+              </button>
+              <span class="tip" role="status"></span>
+            </span>
+            <button id="btn-daily-home" type="button" class="btn-outline" data-i18n="btnDailyHome">🏠 Main Menu</button>
+          </div>
+        </div>
+      </dialog>
+
+      <!-- 7. First-Time Quick Onboarding Dialog -->
+      <dialog id="onboarding-dialog" closedby="any" aria-labelledby="onboarding-title">
+        <div class="dialog-header">
+          <h1 id="onboarding-title" data-i18n="obTitle">🚌 How to Play &amp; Controls</h1>
+          <form method="dialog">
+            <button type="submit" class="close-btn" value="close" aria-label="Close How to Play">✕</button>
+          </form>
+        </div>
+
+        <div class="onboarding-controls" aria-label="Driving controls">
+          <div class="ob-key-chip"><strong>WASD / Arrow Keys</strong><span data-i18n="obCtrlDrive">Steer, Accelerate &amp; Brake</span></div>
+          <div class="ob-key-chip"><strong>Space / S</strong><span data-i18n="obCtrlSpace">Brake + Hydraulic Horn</span></div>
+          <div class="ob-key-chip"><strong>Shift</strong><span data-i18n="obCtrlShift">🔥 Nitro Boost (Smash Barriers)</span></div>
+          <div class="ob-key-chip"><strong>C / M / ESC</strong><span data-i18n="obCtrlCam">Camera Toggle • Map • Pause</span></div>
+        </div>
+
+        <ul class="onboarding-bullets">
+          <li data-i18n-html="obBullet1"><strong>Same Daily Seed Worldwide:</strong> Every day at 00:00 UTC unlocks a shared Bangladeshi route, bus livery, and traffic pattern.</li>
+          <li data-i18n-html="obBullet2"><strong>Beat the Clock Cleanly:</strong> Reach the checkered finish arch before the Target Time with fewer than <strong>3 collisions</strong>.</li>
+          <li data-i18n-html="obBullet3"><strong>Build Your Streak:</strong> Clear today's run to extend your 🔥 Daily Streak, score up to <strong>1000 pts</strong>, and share your card!</li>
+        </ul>
+
+        <div class="onboarding-footer">
+          <label class="onboarding-skip">
+            <input id="toggle-onboarding-skip" type="checkbox" />
+            <span data-i18n="obSkipLabel">Don't show again</span>
+          </label>
+          <div class="onboarding-actions">
+            <button id="btn-onboarding-daily" type="button" class="btn-daily" autofocus data-i18n="obBtnDaily">⚡ Play Daily Challenge</button>
+            <button id="btn-onboarding-close" type="button" class="btn-outline" data-i18n="obBtnClose">Got it</button>
           </div>
         </div>
       </dialog>

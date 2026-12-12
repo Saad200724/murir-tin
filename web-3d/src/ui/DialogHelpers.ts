@@ -52,7 +52,8 @@ export function wireCopyButtons(): void {
     window.clearTimeout(timers.get(button));
     button.removeAttribute('data-copied');
     button.removeAttribute('data-failed');
-    let message = ok ? 'কপি হয়েছে!' : 'কপি ব্যর্থ';
+    const isBn = document.documentElement.lang === 'bn';
+    let message = ok ? (isBn ? 'কপি হয়েছে!' : 'Copied!') : isBn ? 'কপি ব্যর্থ' : 'Copy failed';
     if (message === lastMessage) message += '\u00A0';
     lastMessage = message;
     tip.textContent = '';

@@ -4,7 +4,9 @@ import {
   toHighwayKm,
   type RouteSegment,
 } from '../core/BangladeshRoute';
+import { getSegmentName, getSegmentTagline } from '../core/I18n';
 import { type RoadSimulation } from '../core/RoadSimulation';
+import { type Language } from '../core/SaveStore';
 
 const MAP_W = 738;
 const MAP_H = 1024;
@@ -26,23 +28,41 @@ export class BangladeshMapView {
 
   private lastSim: RoadSimulation | null = null;
   private lastUnlocked: readonly string[] = ['thakurgaon'];
+  private lang: Language = 'en';
 
   constructor(
     private readonly container: HTMLElement,
-    private readonly onFastTravel: (segment: RouteSegment) => void
+    private readonly onFastTravel: (segment: RouteSegment) => void,
+    initialLang: Language = 'en'
   ) {
+    this.lang = initialLang;
     this.renderBaseMap();
+  }
+
+  public setLanguage(lang: Language): void {
+    if (this.lang === lang) return;
+    this.lang = lang;
+    this.renderBaseMap();
+    if (this.lastSim) {
+      this.sync(this.lastSim, this.lastUnlocked);
+    }
   }
 
   private renderBaseMap(): void {
     const routePoints = BD_ROUTE_SEGMENTS.map((s) => `${s.mapX},${s.mapY}`).join(' ');
 
+    const seaLabel = this.lang === 'bn' ? 'বঙ্গোপসাগর (Bay of Bengal)' : 'Bay of Bengal';
+    const mapAria =
+      this.lang === 'bn'
+        ? 'বাংলাদেশের আসল মানচিত্র — ঠাকুরগাঁও থেকে কক্সবাজার'
+        : "Interactive Bangladesh Highway Map — Thakurgaon to Cox's Bazar";
+
     this.container.innerHTML = `
       <div class="bd-map-shell">
         <div class="bd-map-stage">
-          <svg class="bd-map-svg" viewBox="0 0 ${MAP_W} ${MAP_H}" role="img" aria-label="বাংলাদেশের আসল মানচিত্র — ঠাকুরগাঁও থেকে কক্সবাজার">
+          <svg class="bd-map-svg" viewBox="0 0 ${MAP_W} ${MAP_H}" role="img" aria-label="${mapAria}">
             <rect width="${MAP_W}" height="${MAP_H}" fill="#0b1d33" />
-            <text x="275" y="965" fill="#48cae4" font-size="24" font-weight="700" opacity="0.72" text-anchor="middle">বঙ্গোপসাগর (Bay of Bengal)</text>
+            <text x="275" y="965" fill="#48cae4" font-size="24" font-weight="700" opacity="0.72" text-anchor="middle">${seaLabel}</text>
 
             <g class="bd-viewport">
               <image href="./bd-map.png" x="0" y="0" width="${MAP_W}" height="${MAP_H}" preserveAspectRatio="xMidYMid meet" />
@@ -128,7 +148,9 @@ export class BangladeshMapView {
 
       const shortTitle = isBridge
         ? `🌉 ${seg.enName.replace(' Bridge', '').replace(' Setu', '')}`
-        : seg.name.split(' ')[0];
+        : this.lang === 'bn'
+          ? seg.name.split(' ')[0]
+          : seg.enName.split(' ')[0];
 
       const anchor = seg.labelAnchor ?? 'right';
       const dy = seg.labelDy ?? 0;
@@ -246,21 +268,39 @@ export class BangladeshMapView {
     const remainingM = Math.max(0, Math.round(seg.startM - lapDist));
     const unlocked = seg.id === 'thakurgaon' || unlockedHubs.includes(seg.id);
 
+    const isBn = this.lang === 'bn';
+    const statusText =
+      lapDist >= seg.startM
+        ? isBn
+          ? '✅ অতিক্রান্ত / চলমান'
+          : '✅ Passed / Current'
+        : isBn
+          ? `আর ${toHighwayKm(remainingM)} km বাকি`
+          : `${toHighwayKm(remainingM)} km ahead`;
+
     this.infoCard.innerHTML = `
       <div class="bd-info-head">
-        <strong>${seg.name}</strong>
+        <strong>${getSegmentName(seg, this.lang)}</strong>
         <span class="bd-info-km">${distKm} / 840 km</span>
       </div>
-      <p>${seg.tagline}</p>
+      <p>${getSegmentTagline(seg, this.lang)}</p>
       <div class="bd-info-stats">
-        <span>অবস্থা: <strong>${lapDist >= seg.startM ? '✅ অতিক্রান্ত / চলমান' : `আর ${toHighwayKm(remainingM)} km বাকি`}</strong></span>
-        ${seg.tollFee ? `<span>টোল: <strong>৳${seg.tollFee}</strong></span>` : ''}
+        <span>${isBn ? 'অবস্থা:' : 'Status:'} <strong>${statusText}</strong></span>
+        ${seg.tollFee ? `<span>${isBn ? 'টোল:' : 'Toll:'} <strong>৳${seg.tollFee}</strong></span>` : ''}
       </div>
       <div class="bd-info-actions">
         ${
           seg.isHub
             ? `<button type="button" class="btn-secondary" id="btn-fast-travel-hub" ${unlocked ? '' : 'disabled'}>
-                ${unlocked ? '🚌 এখান থেকে ট্রিপ শুরু করুন' : '🔒 লকড (আগে এখানে পৌঁছান)'}
+                ${
+                  unlocked
+                    ? isBn
+                      ? '🚌 এখান থেকে ট্রিপ শুরু করুন'
+                      : '🚌 Start Trip From Here'
+                    : isBn
+                      ? '🔒 লকড (আগে এখানে পৌঁছান)'
+                      : '🔒 Locked (Reach here first)'
+                }
               </button>`
             : ''
         }

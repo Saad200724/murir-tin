@@ -8,6 +8,15 @@ import {
   toHighwayKm,
 } from '../src/core/BangladeshRoute';
 import { BUS_SKINS, UPGRADES, getUpgradeCost } from '../src/core/GarageCatalog';
+import {
+  DailyStatsStore,
+  calculateDailyScore,
+  formatDailyShareText,
+  getDailyChallenge,
+  getNextUtcResetCountdown,
+  isOnboardingDismissed,
+  setOnboardingDismissed,
+} from '../src/core/DailyChallenge';
 import { formatGamepadLabel, sampleGamepadSnapshot } from '../src/core/GamepadController';
 import { OpponentInterpolator } from '../src/core/MultiplayerClient';
 import {
@@ -25,6 +34,12 @@ import {
   createSeededRandom,
   getViralTitle,
 } from '../src/core/RoadSimulation';
+import {
+  KEY_LABELS_I18N,
+  STATIC_I18N,
+  tr,
+  translateSimCallout,
+} from '../src/core/I18n';
 import { SaveStore } from '../src/core/SaveStore';
 
 describe('Murir Tin 3D — Explore Bangladesh, Bridges, Slopes & Mechanics', () => {
@@ -209,6 +224,20 @@ describe('Murir Tin 3D — Explore Bangladesh, Bridges, Slopes & Mechanics', () 
         mem.set(k, v);
       },
     });
+    expect(reloaded.get().language).toBe('en');
+    reloaded.update((d) => {
+      d.language = 'bn';
+    });
+    expect(
+      new SaveStore({
+        getItem: (k) => mem.get(k) ?? null,
+        setItem: (k, v) => mem.set(k, v),
+      }).get().language
+    ).toBe('bn');
+    expect(tr('en', 'titleHeading')).toBe('Murir Tin 3D');
+    expect(STATIC_I18N.btnStartDrive.en).toContain('Start Free Drive');
+    expect(KEY_LABELS_I18N.horn.en).toBe('Hydraulic Horn');
+    expect(translateSimCallout('🔥 ফিভার মোড অন! ১.৫x পয়েন্ট বৃষ্টি!', 'en')).toContain('FEVER MODE ON');
     expect(reloaded.get().playerName).toBe('ওস্তাদ সাআদ');
     expect(reloaded.get().taka).toBe(1250);
     expect(reloaded.get().graphicsPreset).toBe('ultra');
@@ -370,5 +399,115 @@ describe('Murir Tin 3D — Explore Bangladesh, Bridges, Slopes & Mechanics', () 
       d.gamepadVibration = false;
     });
     expect(new SaveStore({ getItem: (k) => mem.get(k) ?? null, setItem: (k, v) => mem.set(k, v) }).get().gamepadVibration).toBe(false);
+  });
+
+  it('generates deterministic UTC daily challenges, tracks streaks, scores cleanly, and handles simulation outcomes', () => {
+    const day1a = getDailyChallenge('2026-12-12');
+    const day1b = getDailyChallenge('2026-12-12');
+    const day2 = getDailyChallenge('2026-12-13');
+    expect(day1a).toEqual(day1b);
+    expect(day2.seed).not.toBe(day1a.seed);
+    expect(day1a.maxCollisions).toBe(3);
+    expect(day1a.targetTimeSec).toBeGreaterThanOrEqual(35);
+
+    const countdown = getNextUtcResetCountdown(new Date('2026-12-12T22:59:55Z'));
+    expect(countdown.hours).toBe(1);
+    expect(countdown.minutes).toBe(0);
+    expect(countdown.seconds).toBe(5);
+    expect(countdown.formatted).toMatch(/^\d{1,2}:\d{2}:\d{2}$/);
+
+    // Streak & localStorage persistence
+    const mem = new Map<string, string>();
+    const storage = {
+      getItem: (k: string) => mem.get(k) ?? null,
+      setItem: (k: string, v: string) => {
+        mem.set(k, v);
+      },
+    };
+    const stats = new DailyStatsStore(storage);
+    const first = stats.recordAttempt('2026-12-10', true, 780, 49.5);
+    expect(first.effectiveStreak).toBe(1);
+    expect(first.stats.dailyCompletedToday).toBe(true);
+
+    // Same-day replay keeps streak 1 and improves today's best
+    const replay = stats.recordAttempt('2026-12-10', true, 890, 44.2);
+    expect(replay.effectiveStreak).toBe(1);
+    expect(replay.stats.todayBestScore).toBe(890);
+    expect(replay.isNewDailyBest).toBe(true);
+
+    // Consecutive UTC day increments streak
+    const nextDay = stats.recordAttempt('2026-12-11', true, 840, 47.0);
+    expect(nextDay.effectiveStreak).toBe(2);
+
+    // Skipped day breaks active streak and resets to 1 on next clear
+    expect(stats.getEffectiveStreak('2026-12-13')).toBe(0);
+    const afterGap = stats.recordAttempt('2026-12-13', true, 910, 42.1);
+    expect(afterGap.effectiveStreak).toBe(1);
+    expect(mem.has('murir_tin_daily_stats')).toBe(true);
+
+    // Onboarding preference persistence
+    expect(isOnboardingDismissed(storage)).toBe(false);
+    setOnboardingDismissed(true, storage);
+    expect(isOnboardingDismissed(storage)).toBe(true);
+
+    // Score bounds & Wordle-style clipboard summary
+    const winScore = calculateDailyScore({
+      cleared: true,
+      elapsedSec: 40,
+      targetTimeSec: 60,
+      collisions: 0,
+      maxCollisions: 3,
+      distanceCoveredM: 2800,
+      totalDistanceM: 2800,
+    });
+    expect(winScore).toBeGreaterThanOrEqual(800);
+    expect(winScore).toBeLessThanOrEqual(1000);
+
+    const shareTxt = formatDailyShareText({
+      dateStr: '2026-12-12',
+      cleared: true,
+      failReason: null,
+      elapsedSec: 42.1,
+      targetTimeSec: 60,
+      collisions: 1,
+      maxCollisions: 3,
+      distanceCoveredM: 2800,
+      totalDistanceM: 2800,
+      score: 890,
+      streakAfter: 3,
+      isNewDailyBest: true,
+      busName: day1a.busName,
+      routeLabel: day1a.route.label,
+    });
+    expect(shareTxt).toContain('Murir Tin Daily #2026-12-12 | Score: 890/1000 | Streak: 🔥 3 Days');
+    expect(shareTxt).toContain('🟩🟩🟩🟩🟩');
+
+    // Simulation outcomes: clear, max collisions fail, timeout fail
+    const simClear = new RoadSimulation(1, 1, 1);
+    simClear.startDailyChallenge(1000, 1200, 50, 3, 1.2);
+    simClear.distanceM = 1199.8;
+    const clearEvs = simClear.step(0.05, { steer: 0, accelerate: true, brake: false, nitro: false }, () => 0.5);
+    expect(clearEvs.some((e) => e.type === 'daily_cleared')).toBe(true);
+    expect(simClear.dailyOutcome).toBe('cleared');
+
+    const simCrash = new RoadSimulation(1, 1, 1);
+    simCrash.startDailyChallenge(1000, 3500, 90, 3, 1.2);
+    simCrash.entities = [];
+    for (let i = 0; i < 3; i++) {
+      simCrash.invulnTimer = 0;
+      simCrash.spawnEntity('deshi_tesla', simCrash.playerX, -0.5, 0.7, 1.15, -15, 1);
+      simCrash.step(0.03, { steer: 0, accelerate: false, brake: false, nitro: false }, () => 0.5);
+    }
+    expect(simCrash.dailyCollisions).toBe(3);
+    expect(simCrash.dailyOutcome).toBe('failed_collisions');
+    expect(simCrash.crashed).toBe(true);
+    expect(simCrash.revive()).toBe(false);
+
+    const simTimeout = new RoadSimulation(1, 1, 1);
+    simTimeout.startDailyChallenge(1000, 3500, 1, 3, 1.2);
+    simTimeout.dailyElapsedSec = 0.98;
+    const toEvs = simTimeout.step(0.05, { steer: 0, accelerate: false, brake: false, nitro: false }, () => 0.5);
+    expect(toEvs.some((e) => e.type === 'daily_failed')).toBe(true);
+    expect(simTimeout.dailyOutcome).toBe('failed_time');
   });
 });

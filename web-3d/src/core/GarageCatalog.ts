@@ -92,6 +92,32 @@ export const BUS_SKINS: BusSkinDef[] = [
     bonusArmor: 2,
     stats: { speed: 98, armor: 98, nitro: 96, capacity: 95 },
   },
+  {
+    id: 'hanif_enterprise',
+    modelName: 'murir_tin_bus',
+    name: 'হানিফ এন্টারপ্রাইজ',
+    routeBadge: 'ঢাকা ➔ বগুড়া ➔ কক্সবাজার',
+    tagline: 'নন-স্টপ হাইওয়ে কিং — সাদা-কমলা ক্লাসিক লিভারি!',
+    bodyHex: '#f4f4f6',
+    stripeHex: '#f97316',
+    cost: 1100,
+    bonusSpeed: 2.5,
+    bonusArmor: 1,
+    stats: { speed: 87, armor: 80, nitro: 82, capacity: 88 },
+  },
+  {
+    id: 'brtc_pink',
+    modelName: 'murir_tin_bus',
+    name: 'বিআরটিসি পিংক সিটি বাস',
+    routeBadge: 'মিরপুর ➔ ফার্মগেট ➔ মতিঝিল',
+    tagline: 'আইকনিক বিআরটিসি গোলাপি লিভারি — শহরের রানি!',
+    bodyHex: '#ec4899',
+    stripeHex: '#ffd166',
+    cost: 750,
+    bonusSpeed: 1.6,
+    bonusArmor: 1,
+    stats: { speed: 78, armor: 84, nitro: 76, capacity: 96 },
+  },
 ];
 
 export const UPGRADES: UpgradeDef[] = [

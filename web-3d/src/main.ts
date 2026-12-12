@@ -40,12 +40,37 @@ import {
   type InputState,
 } from './core/RoadSimulation';
 import {
+  DailyStatsStore,
+  calculateDailyScore,
+  formatDailyShareText,
+  getDailyChallenge,
+  getNextUtcResetCountdown,
+  getUtcDateString,
+  isOnboardingDismissed,
+  setOnboardingDismissed,
+  type DailyChallengeConfig,
+  type DailyRunResult,
+} from './core/DailyChallenge';
+import {
   SaveStore,
   createDefaultKeymap,
   type CameraMode,
   type GraphicsPreset,
   type KeymapConfig,
+  type Language,
 } from './core/SaveStore';
+import {
+  KEY_LABELS_I18N,
+  STATIC_I18N,
+  getBusText,
+  getDailyRouteLabel,
+  getMissionTitleLocalized,
+  getSegmentName,
+  getSprintRouteText,
+  getUpgradeText,
+  tr,
+  translateSimCallout,
+} from './core/I18n';
 import { DhakaWorld3D } from './scene/DhakaWorld3D';
 import { BangladeshMapView } from './ui/BangladeshMapView';
 import { wireCopyButtons, wireNativeDialogs } from './ui/DialogHelpers';
@@ -54,17 +79,6 @@ import { renderMiniMap, type MiniMapRemoteRacer } from './ui/MiniMapCanvas';
 import { renderMemeScorecard, renderRacePodiumCard } from './ui/ScorecardCanvas';
 
 const GEAR_LIFE_SVG = `<svg class="gear-life-svg" viewBox="0 0 64 64" aria-hidden="true"><path fill="#2196f3" d="M36 6h-8l-1.8 6.4a19 19 0 0 0-5.4 2.2l-5.8-3.4-5.6 5.6 3.4 5.8a19 19 0 0 0-2.2 5.4L6 28v8l6.4 1.8a19 19 0 0 0 2.2 5.4l-3.4 5.8 5.6 5.6 5.8-3.4a19 19 0 0 0 5.4 2.2L28 58h8l1.8-6.4a19 19 0 0 0 5.4-2.2l5.8 3.4 5.6-5.6-3.4-5.8a19 19 0 0 0 2.2-5.4L58 36v-8l-6.4-1.8a19 19 0 0 0-2.2-5.4l3.4-5.8-5.6-5.6-5.8 3.4a19 19 0 0 0-5.4-2.2z"/><circle cx="32" cy="32" r="11" fill="#e2e8f0"/><path fill="#cbd5e1" stroke="#1b1f2a" stroke-width="2.5" d="M41 18a9 9 0 0 0-11 11L14 45a4 4 0 0 0 5.6 5.6L35.5 35A9 9 0 0 0 46 23l-4.5 4.5-4-4z"/></svg>`;
-
-const KEY_LABELS: Record<keyof KeymapConfig, string> = {
-  left: 'বামে চাপানো',
-  right: 'ডানে চাপানো',
-  accelerate: 'গতি বাড়ানো',
-  brake: 'ব্রেক ধরা',
-  horn: 'হাইড্রোলিক হর্ন',
-  nitro: 'নাইট্রো টান',
-  map: 'বাংলাদেশ ম্যাপ',
-  pause: 'পজ মেনু',
-};
 
 interface ChallengeTarget {
   challenger: string;
@@ -121,6 +135,14 @@ class MurirTinApp {
   private lastRenderedHealth = -1;
   private readonly raceProgressDots = new Map<string, HTMLSpanElement>();
   private readonly opponentInterp = new OpponentInterpolator();
+
+  // Deterministic Daily Challenge & Onboarding State
+  private readonly dailyStats = new DailyStatsStore();
+  private dailyMode = false;
+  private activeDaily: DailyChallengeConfig | null = null;
+  private dailyRand: () => number = Math.random;
+  private dailyCountdownTimer = 0;
+  private lastMenuUtcDate = '';
 
   private readonly keys = new Set<string>();
   private touchSteer = 0;
@@ -184,6 +206,13 @@ class MurirTinApp {
   private readonly raceCountdownSubEl = document.getElementById('race-countdown-sub')!;
   private readonly racePodiumCanvas = document.getElementById('race-podium-canvas') as HTMLCanvasElement;
   private readonly scorecardCanvas = document.getElementById('scorecard-canvas') as HTMLCanvasElement;
+  private readonly dailyHudStrip = document.getElementById('daily-hud-strip')!;
+  private readonly dailyHudTime = document.getElementById('daily-hud-time')!;
+  private readonly dailyHudHits = document.getElementById('daily-hud-hits')!;
+  private readonly dailyHudDist = document.getElementById('daily-hud-dist')!;
+  private readonly dailyProgressFill = document.getElementById('daily-progress-fill') as HTMLElement;
+  private readonly dailyResultDialog = document.getElementById('daily-result-dialog') as HTMLDialogElement;
+  private readonly onboardingDialog = document.getElementById('onboarding-dialog') as HTMLDialogElement;
 
   public async init(): Promise<void> {
     wireNativeDialogs();
@@ -194,12 +223,16 @@ class MurirTinApp {
     this.showroom = new GarageShowroom3D(document.getElementById('showroom-stage')!);
     this.applySavedVisualAudioSettings();
 
-    this.bdMap = new BangladeshMapView(document.getElementById('bd-map-mount')!, (seg) => {
-      if (this.mpMode) return;
-      this.activeStartM = seg.startM;
-      this.pauseDialog.close();
-      this.startNewRun(seg.startM);
-    });
+    this.bdMap = new BangladeshMapView(
+      document.getElementById('bd-map-mount')!,
+      (seg) => {
+        if (this.mpMode || this.dailyMode) return;
+        this.activeStartM = seg.startM;
+        this.pauseDialog.close();
+        this.startNewRun(seg.startM);
+      },
+      this.store.get().language
+    );
 
     this.createSimulationFromSave(0);
     this.populateHubSelector();
@@ -207,10 +240,14 @@ class MurirTinApp {
     this.bindPauseTabs();
     this.bindGarageControls();
     this.bindMultiplayerControls();
+    this.bindDailyAndOnboardingControls();
     this.bindControls();
     this.setupLifecycleAndBackHandler();
     this.syncNameInputs();
+    this.applyLanguage(this.store.get().language);
     this.refreshTitleStats();
+    this.refreshDailyMenuCard();
+    this.startDailyCountdownLoop();
     this.refreshHud();
 
     await this.world.preloadModels();
@@ -222,6 +259,9 @@ class MurirTinApp {
 
     window.addEventListener('resize', () => this.world.resize());
     window.addEventListener('beforeunload', () => {
+      if (this.dailyCountdownTimer) {
+        window.clearInterval(this.dailyCountdownTimer);
+      }
       if (this.activeRoom && this.mpPlayerId) {
         void leaveRaceRoom(this.activeRoom.code, this.mpPlayerId);
       }
@@ -229,6 +269,8 @@ class MurirTinApp {
 
     if (pendingRoomCode) {
       this.openMultiplayerDialog('mptab-join', pendingRoomCode);
+    } else if (!isOnboardingDismissed()) {
+      this.openOnboardingDialog();
     }
     this.startLoop();
   }
@@ -290,16 +332,16 @@ class MurirTinApp {
   }
 
   private populateHubSelector(): void {
+    const lang = this.store.get().language;
     const unlocked = this.store.get().unlockedHubs;
     this.startHubSelect.innerHTML = '';
     for (const hub of FAST_TRAVEL_HUBS) {
       const opt = document.createElement('option');
       const isOpen = hub.id === 'thakurgaon' || unlocked.includes(hub.id);
+      const label = getSegmentName(hub, lang).replace(' 🌉', '').replace(' 🏖️', '');
       opt.value = String(hub.startM);
       opt.disabled = !isOpen;
-      opt.textContent = isOpen
-        ? `শুরু: ${hub.name.replace(' 🌉', '').replace(' 🏖️', '')}`
-        : `🔒 ${hub.name.replace(' 🌉', '').replace(' 🏖️', '')}`;
+      opt.textContent = isOpen ? (lang === 'bn' ? `শুরু: ${label}` : `Start: ${label}`) : `🔒 ${label}`;
       this.startHubSelect.appendChild(opt);
     }
     this.startHubSelect.value = String(this.activeStartM);
@@ -321,7 +363,9 @@ class MurirTinApp {
       this.gameoverDialog.open ||
       this.leaderboardDialog.open ||
       this.mpDialog.open ||
-      this.raceResultDialog.open
+      this.raceResultDialog.open ||
+      this.dailyResultDialog.open ||
+      this.onboardingDialog.open
     );
   }
 
@@ -353,6 +397,10 @@ class MurirTinApp {
     if (this.titleNameInput.value.trim()) {
       this.savePlayerName(this.titleNameInput.value);
     }
+    this.dailyMode = false;
+    this.activeDaily = null;
+    this.dailyHudStrip.classList.add('hidden');
+    this.world.clearRemoteRacers();
     this.activeStartM = startM;
     this.audio.unlock();
     this.audio.playHydraulicHorn();
@@ -371,7 +419,12 @@ class MurirTinApp {
       // Ignore history restrictions
     }
 
-    this.showCallout(`ওস্তাদ ${this.sim.getCurrentStopName()} থেকে টান দেন! টোল জমাবেন!`);
+    const stopName = getSegmentName(this.sim.currentSegment, this.store.get().language);
+    this.showCallout(
+      this.store.get().language === 'bn'
+        ? `ওস্তাদ ${stopName} থেকে টান দেন! টোল জমাবেন!`
+        : `Rolling out from ${stopName}! Watch for traffic & tolls!`
+    );
     this.refreshHud();
   }
 
@@ -429,6 +482,7 @@ class MurirTinApp {
 
   private syncPauseControlsFromSave(): void {
     const s = this.store.get();
+    (document.getElementById('select-language') as HTMLSelectElement).value = s.language;
     (document.getElementById('toggle-sfx') as HTMLInputElement).checked = s.soundEnabled;
     (document.getElementById('range-sfx-vol') as HTMLInputElement).value = String(Math.round(s.sfxVolume * 100));
     (document.getElementById('range-engine-vol') as HTMLInputElement).value = String(Math.round(s.engineVolume * 100));
@@ -441,20 +495,22 @@ class MurirTinApp {
   }
 
   private renderKeymapList(): void {
+    const lang = this.store.get().language;
     const km = this.store.get().keymap;
     const mount = document.getElementById('keymap-list')!;
     mount.innerHTML = '';
 
-    (Object.keys(KEY_LABELS) as (keyof KeymapConfig)[]).forEach((action) => {
+    (Object.keys(KEY_LABELS_I18N) as (keyof KeymapConfig)[]).forEach((action) => {
       const row = document.createElement('div');
       row.className = 'keymap-row';
       const lbl = document.createElement('span');
-      lbl.textContent = KEY_LABELS[action];
+      lbl.textContent = KEY_LABELS_I18N[action][lang];
 
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = this.waitingForRebind === action ? 'btn-primary' : 'btn-outline';
-      btn.textContent = this.waitingForRebind === action ? 'চাপুন...' : km[action];
+      btn.textContent =
+        this.waitingForRebind === action ? (lang === 'bn' ? 'চাপুন...' : 'Press key...') : km[action];
       btn.addEventListener('click', () => {
         this.waitingForRebind = action;
         this.renderKeymapList();
@@ -508,6 +564,18 @@ class MurirTinApp {
   }
 
   private bindControls(): void {
+    document.querySelectorAll<HTMLButtonElement>('.lang-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const nextLang = btn.dataset.lang === 'bn' ? 'bn' : 'en';
+        this.setLanguage(nextLang);
+      });
+    });
+
+    document.getElementById('select-language')!.addEventListener('change', (e) => {
+      const nextLang = (e.target as HTMLSelectElement).value === 'bn' ? 'bn' : 'en';
+      this.setLanguage(nextLang);
+    });
+
     const modeSoloBtn = document.getElementById('btn-mode-solo')!;
     const modeMpBtn = document.getElementById('btn-mode-multiplayer')!;
     modeSoloBtn.addEventListener('click', () => {
@@ -580,6 +648,10 @@ class MurirTinApp {
         void this.exitMultiplayerCleanly();
         return;
       }
+      if (this.dailyMode) {
+        this.startDailyChallengeRun();
+        return;
+      }
       this.startNewRun(this.activeStartM);
     });
     document.getElementById('btn-pause-home')!.addEventListener('click', () => {
@@ -588,18 +660,23 @@ class MurirTinApp {
         void this.exitMultiplayerCleanly();
         return;
       }
+      if (this.dailyMode) {
+        this.exitDailyModeToMenu();
+        return;
+      }
       this.isPlaying = false;
       this.clearActiveInputs();
       this.driveControls.classList.add('hidden');
       this.minimapWidget.classList.add('hidden');
       this.titleOverlay.classList.remove('hidden');
       this.populateHubSelector();
+      this.refreshDailyMenuCard();
     });
 
     const onModalClose = () => {
       this.waitingForRebind = null;
       this.modalPaused = this.anyDialogOpen();
-      if (!this.isPlaying && !this.mpCountdownActive) {
+      if (!this.isPlaying && !this.mpCountdownActive && !this.dailyMode) {
         this.createSimulationFromSave(this.activeStartM);
         this.refreshHud();
       }
@@ -632,6 +709,12 @@ class MurirTinApp {
       onModalClose();
     });
     this.raceResultDialog.addEventListener('close', onModalClose);
+    this.dailyResultDialog.addEventListener('close', onModalClose);
+    this.onboardingDialog.addEventListener('close', () => {
+      const skip = (document.getElementById('toggle-onboarding-skip') as HTMLInputElement).checked;
+      setOnboardingDismissed(skip);
+      onModalClose();
+    });
 
     // Keyboard controls + ESC Pause + M Map + Keymap Rebind
     window.addEventListener('keydown', (e) => {
@@ -669,6 +752,11 @@ class MurirTinApp {
 
       if (this.anyDialogOpen()) return;
       this.keys.add(e.code);
+
+      if (e.code === 'KeyC' && this.isPlaying && !this.sim.crashed) {
+        e.preventDefault();
+        this.cycleCameraMode();
+      }
 
       if (e.code === km.horn && this.isPlaying && !this.sim.crashed) {
         e.preventDefault();
@@ -902,6 +990,22 @@ class MurirTinApp {
       return;
     }
 
+    if (this.dailyResultDialog.open) {
+      if (gp.confirmPressed) {
+        document.getElementById('btn-daily-replay')?.click();
+      }
+      return;
+    }
+
+    if (this.onboardingDialog.open) {
+      if (gp.cancelPressed) {
+        this.onboardingDialog.close();
+      } else if (gp.confirmPressed) {
+        document.getElementById('btn-onboarding-daily')?.click();
+      }
+      return;
+    }
+
     if (this.garageDialog.open || this.leaderboardDialog.open || this.mpDialog.open) {
       if (gp.cancelPressed) {
         if (this.garageDialog.open) this.garageDialog.close();
@@ -960,7 +1064,11 @@ class MurirTinApp {
     const accelerate =
       this.keys.has('ArrowUp') || this.keys.has(km.accelerate) || Boolean(gp?.accelerate);
     const brake =
-      this.touchBrake || this.keys.has('ArrowDown') || this.keys.has(km.brake) || Boolean(gp?.brake);
+      this.touchBrake ||
+      this.keys.has('ArrowDown') ||
+      this.keys.has('Space') ||
+      this.keys.has(km.brake) ||
+      Boolean(gp?.brake);
     const nitro =
       this.touchNitro ||
       this.keys.has('ShiftLeft') ||
@@ -1008,7 +1116,7 @@ class MurirTinApp {
 
       if (this.isPlaying && !this.sim.crashed && !this.modalPaused) {
         const input = this.readInput(dt);
-        const rng = this.mpMode ? this.mpRaceRand : Math.random;
+        const rng = this.mpMode ? this.mpRaceRand : this.dailyMode ? this.dailyRand : Math.random;
         const events = this.sim.step(dt, input, rng, this.store.get().steerSensitivity);
         this.audio.updateEngineRumble(this.sim.speed, true, this.sim.nitroActive);
 
@@ -1016,7 +1124,7 @@ class MurirTinApp {
           this.handleSimEvent(ev);
         }
 
-        if (!this.mpMode && this.challenge && !this.challenge.beaten && this.sim.score > this.challenge.targetScore) {
+        if (!this.mpMode && !this.dailyMode && this.challenge && !this.challenge.beaten && this.sim.score > this.challenge.targetScore) {
           this.challenge.beaten = true;
           this.audio.playMilestoneFanfare();
           this.triggerFlash('flash-fever');
@@ -1043,6 +1151,10 @@ class MurirTinApp {
             this.mpSyncAccum = 0;
             void this.pushRaceSync(false);
           }
+        } else if (this.dailyMode && this.activeDaily) {
+          this.world.syncRemoteRacers(this.sim, [], this.activeDaily.finishM);
+          finishRelZ = this.sim.distanceM - this.activeDaily.finishM;
+          this.refreshDailyHud();
         }
 
         this.refreshHud();
@@ -1080,7 +1192,8 @@ class MurirTinApp {
   }
 
   private handleSimEvent(ev: ReturnType<RoadSimulation['step']>[number]): void {
-    this.showCallout(ev.callout);
+    const lang = this.store.get().language;
+    this.showCallout(translateSimCallout(ev.callout, lang));
     const vib = this.store.get().gamepadVibration;
 
     if (ev.type === 'chapani' || ev.type === 'tesla_dodge' || ev.type === 'pit_smash') {
@@ -1092,23 +1205,32 @@ class MurirTinApp {
       this.audio.playMilestoneFanfare();
       this.gamepad.rumble('bridge', vib);
       this.triggerFlash('flash-fever');
-      this.spawnFloatPop(ev.type === 'mission_complete' ? '🎯 মিশন ডান!' : '🔥 বোনাস!', 'pop-gold');
+      this.spawnFloatPop(
+        ev.type === 'mission_complete'
+          ? lang === 'bn'
+            ? '🎯 মিশন ডান!'
+            : '🎯 Mission Done!'
+          : lang === 'bn'
+            ? '🔥 বোনাস!'
+            : '🔥 Bonus!',
+        'pop-gold'
+      );
     } else if (ev.type === 'passenger_pickup' || ev.type === 'rival_win') {
       this.audio.playHelperDoorSlap();
       if (ev.takaDelta > 0) this.spawnFloatPop(`+৳${ev.takaDelta}`, 'pop-green');
     } else if (ev.type === 'wrench_heal') {
       this.audio.playWrenchRepair();
-      this.spawnFloatPop('+১ ⚙️ লাইফ!', 'pop-green');
+      this.spawnFloatPop(lang === 'bn' ? '+১ ⚙️ লাইফ!' : '+1 ⚙️ Life!', 'pop-green');
     } else if (ev.type === 'toll_paid') {
       this.audio.playTollPaid();
-      this.spawnFloatPop('🌉 টোল ক্লিয়ার!', 'pop-green');
+      this.spawnFloatPop(lang === 'bn' ? '🌉 টোল ক্লিয়ার!' : '🌉 Toll Clear!', 'pop-green');
     } else if (ev.type === 'toll_smash') {
       this.audio.playBarrierSmash();
       this.audio.playPoliceSiren();
       this.gamepad.rumble('crash', vib);
       this.world.triggerSparkBurst(this.sim.playerX, 0, '#00f5d4');
       this.world.triggerMinorShake();
-      this.spawnFloatPop('🔥 ব্যারিকেড উড়াল!', 'pop-gold');
+      this.spawnFloatPop(lang === 'bn' ? '🔥 ব্যারিকেড উড়াল!' : '🔥 Barrier Smashed!', 'pop-gold');
     } else if (ev.type === 'wanted_up') {
       this.audio.playPoliceSiren();
     } else if (ev.type === 'train_passing') {
@@ -1125,20 +1247,33 @@ class MurirTinApp {
       this.audio.playMilestoneFanfare();
       this.gamepad.rumble('bridge', vib);
       this.triggerFlash('flash-fever');
-      this.spawnFloatPop('🌉 সেতু পার +৳300!', 'pop-green');
+      this.spawnFloatPop(lang === 'bn' ? '🌉 সেতু পার +৳300!' : '🌉 Bridge +৳300!', 'pop-green');
     } else if (ev.type === 'toll_fine' || ev.type === 'crash') {
       this.audio.playCrash();
       this.gamepad.rumble('crash', vib);
       this.triggerFlash('flash-crash');
       this.world.triggerMinorShake();
       this.world.triggerSparkBurst(this.sim.playerX, 0, '#ef476f');
-      this.spawnFloatPop('💥 -১ লাইফ', 'pop-crimson');
+      this.spawnFloatPop(lang === 'bn' ? '💥 -১ লাইফ' : '💥 -1 Life', 'pop-crimson');
     } else if (ev.type === 'race_finish') {
       this.audio.playMilestoneFanfare();
       this.gamepad.rumble('bridge', vib);
       this.triggerFlash('flash-fever');
       this.spawnFloatPop('🏁 FINISH!', 'pop-gold');
       void this.onLocalRaceFinished();
+    } else if (ev.type === 'daily_cleared') {
+      this.audio.playMilestoneFanfare();
+      this.gamepad.rumble('bridge', vib);
+      this.triggerFlash('flash-fever');
+      this.spawnFloatPop('🏆 DAILY CLEARED!', 'pop-gold');
+      this.onDailyChallengeEnded(true);
+    } else if (ev.type === 'daily_failed') {
+      this.audio.playCrash();
+      this.gamepad.rumble('crash', vib);
+      this.triggerFlash('flash-crash');
+      this.world.triggerCrashBurst();
+      this.spawnFloatPop('❌ DAILY FAILED!', 'pop-crimson');
+      this.onDailyChallengeEnded(false);
     } else if (ev.type === 'gameover') {
       this.audio.playCrash();
       this.gamepad.rumble('crash', vib);
@@ -1163,13 +1298,18 @@ class MurirTinApp {
     this.refreshTitleStats();
     this.refreshHud();
 
+    const lang = this.store.get().language;
     const savedName = this.store.get().playerName;
     this.gameoverNameInput.value = savedName;
     this.reviveBtn.disabled = this.sim.revivesUsed >= 1;
     this.reviveBtn.textContent =
       this.sim.revivesUsed >= 1
-        ? '🔧 ফ্রি রিভাইভ ব্যবহার হয়েছে'
-        : '🔧 ধোলাইখাল ফ্রি রিভাইভ (Keep Score!)';
+        ? lang === 'bn'
+          ? '🔧 ফ্রি রিভাইভ ব্যবহার হয়েছে'
+          : '🔧 Free Revive Used'
+        : lang === 'bn'
+          ? '🔧 ধোলাইখাল ফ্রি রিভাইভ (Keep Score!)'
+          : '🔧 Dholaikhal Free Revive (Keep Score!)';
 
     renderMemeScorecard(this.scorecardCanvas, {
       playerName: savedName,
@@ -1179,17 +1319,22 @@ class MurirTinApp {
       plasticScrapes: this.sim.plasticScrapes,
       teslaDodges: this.sim.teslaDodges,
       passengers: this.sim.passengers,
-      stopName: this.sim.getCurrentStopName(),
+      stopName: getSegmentName(this.sim.currentSegment, lang),
       padmaCrossings: this.sim.bridgesCrossed,
       totalTollPaid: this.sim.totalTollPaid,
+      lang,
     });
     document.getElementById('share-feedback')!.textContent = '';
 
     if (savedName && !this.scoreSubmittedForRun) {
-      this.submitStatusEl.textContent = 'লাইভ পয়েন্ট টেবিলে স্কোর সেভ হচ্ছে...';
+      this.submitStatusEl.textContent =
+        lang === 'bn' ? 'লাইভ পয়েন্ট টেবিলে স্কোর সেভ হচ্ছে...' : 'Saving score to live leaderboard...';
       void this.submitCurrentScore(true);
     } else {
-      this.submitStatusEl.textContent = 'নাম লিখে 💾 সেভ চাপলেই বিশ্ব লাইভ টেবিলে উঠবে!';
+      this.submitStatusEl.textContent =
+        lang === 'bn'
+          ? 'নাম লিখে 💾 সেভ চাপলেই বিশ্ব লাইভ টেবিলে উঠবে!'
+          : 'Enter your name and click 💾 Save to post to the global leaderboard!';
       this.submitBtn.disabled = false;
     }
 
@@ -1216,6 +1361,7 @@ class MurirTinApp {
     this.submitBtn.disabled = true;
     this.submitStatusEl.textContent = 'সেভ হচ্ছে...';
 
+    const lang = this.store.get().language;
     renderMemeScorecard(this.scorecardCanvas, {
       playerName: name,
       score: this.sim.score,
@@ -1224,9 +1370,10 @@ class MurirTinApp {
       plasticScrapes: this.sim.plasticScrapes,
       teslaDodges: this.sim.teslaDodges,
       passengers: this.sim.passengers,
-      stopName: this.sim.getCurrentStopName(),
+      stopName: getSegmentName(this.sim.currentSegment, lang),
       padmaCrossings: this.sim.bridgesCrossed,
       totalTollPaid: this.sim.totalTollPaid,
+      lang,
     });
 
     try {
@@ -1386,21 +1533,31 @@ class MurirTinApp {
   }
 
   private renderShowroomBus(): void {
+    const lang = this.store.get().language;
     const save = this.store.get();
     const skin = BUS_SKINS[this.showroomIndex] ?? BUS_SKINS[0];
+    const busText = getBusText(skin, lang);
     const owned = save.unlockedSkins.includes(skin.id);
     const selected = save.selectedSkin === skin.id;
 
-    document.getElementById('showroom-bus-name')!.textContent = skin.name;
-    document.getElementById('showroom-bus-route')!.textContent = skin.routeBadge;
-    document.getElementById('showroom-bus-tagline')!.textContent = skin.tagline;
+    document.getElementById('showroom-bus-name')!.textContent = busText.name;
+    document.getElementById('showroom-bus-route')!.textContent = busText.routeBadge;
+    document.getElementById('showroom-bus-tagline')!.textContent = busText.tagline;
 
-    const statEntries: [string, number][] = [
-      ['⚡ টপ স্পিড', skin.stats.speed],
-      ['🛡️ বাম্পার হেলথ', skin.stats.armor],
-      ['🔥 নাইট্রো পাওয়ার', skin.stats.nitro],
-      ['👥 যাত্রী ক্ষমতা', skin.stats.capacity],
-    ];
+    const statEntries: [string, number][] =
+      lang === 'bn'
+        ? [
+            ['⚡ টপ স্পিড', skin.stats.speed],
+            ['🛡️ বাম্পার হেলথ', skin.stats.armor],
+            ['🔥 নাইট্রো পাওয়ার', skin.stats.nitro],
+            ['👥 যাত্রী ক্ষমতা', skin.stats.capacity],
+          ]
+        : [
+            ['⚡ Top Speed', skin.stats.speed],
+            ['🛡️ Bumper Health', skin.stats.armor],
+            ['🔥 Nitro Power', skin.stats.nitro],
+            ['👥 Capacity', skin.stats.capacity],
+          ];
     const statsMount = document.getElementById('showroom-stats')!;
     statsMount.innerHTML = statEntries
       .map(
@@ -1416,15 +1573,15 @@ class MurirTinApp {
     const actionBtn = document.getElementById('btn-bus-action') as HTMLButtonElement;
     if (selected) {
       actionBtn.className = 'btn-secondary';
-      actionBtn.textContent = 'সিলেক্টেড ✓';
+      actionBtn.textContent = lang === 'bn' ? 'সিলেক্টেড ✓' : 'Selected ✓';
       actionBtn.disabled = true;
     } else if (owned) {
       actionBtn.className = 'btn-outline';
-      actionBtn.textContent = 'সিলেক্ট করুন';
+      actionBtn.textContent = lang === 'bn' ? 'সিলেক্ট করুন' : 'Select';
       actionBtn.disabled = false;
     } else {
       actionBtn.className = 'btn-primary';
-      actionBtn.textContent = `কিনুন ৳ ${skin.cost}`;
+      actionBtn.textContent = lang === 'bn' ? `কিনুন ৳ ${skin.cost}` : `Buy ৳ ${skin.cost}`;
       actionBtn.disabled = save.taka < skin.cost;
     }
 
@@ -1446,6 +1603,7 @@ class MurirTinApp {
   }
 
   private renderGarage(): void {
+    const lang = this.store.get().language;
     const save = this.store.get();
     document.getElementById('garage-taka')!.textContent = `৳ ${save.taka}`;
     this.renderShowroomBus();
@@ -1457,17 +1615,24 @@ class MurirTinApp {
         up.id === 'engine' ? save.engineLevel : up.id === 'armor' ? save.armorLevel : save.nitroLevel;
       const maxed = lv >= up.maxLevel;
       const cost = getUpgradeCost(up, lv);
+      const upText = getUpgradeText(up, lang);
 
       const card = document.createElement('div');
       card.className = 'garage-card';
       card.innerHTML = `
-        <strong>${up.emoji} ${up.name} (Lv ${lv}/${up.maxLevel})</strong>
-        <p>${up.description}</p>
+        <strong>${up.emoji} ${upText.name} (Lv ${lv}/${up.maxLevel})</strong>
+        <p>${upText.description}</p>
       `;
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = maxed ? 'btn-outline' : 'btn-primary';
-      btn.textContent = maxed ? 'ম্যাক্সড ✓' : `আপগ্রেড ৳ ${cost}`;
+      btn.textContent = maxed
+        ? lang === 'bn'
+          ? 'ম্যাক্সড ✓'
+          : 'Maxed ✓'
+        : lang === 'bn'
+          ? `আপগ্রেড ৳ ${cost}`
+          : `Upgrade ৳ ${cost}`;
       btn.disabled = maxed || save.taka < cost;
       btn.addEventListener('click', () => {
         if (maxed || this.store.get().taka < cost) return;
@@ -1506,7 +1671,8 @@ class MurirTinApp {
       this.hudHealth.innerHTML = hp > 0 ? GEAR_LIFE_SVG.repeat(hp) : '💥';
     }
 
-    this.hudStopLabel.textContent = `📍 ${this.sim.getCurrentStopName()} ➔ ${this.sim.getNextStopName()}`;
+    const lang = this.store.get().language;
+    this.hudStopLabel.textContent = `📍 ${getSegmentName(this.sim.currentSegment, lang)} ➔ ${getSegmentName(this.sim.nextSegment, lang)}`;
     this.hudKm.textContent = `${toHighwayKm(this.sim.distanceM)} / 840 km`;
     this.hudSpeed.textContent = `${this.sim.speedKmh} km/h`;
 
@@ -1531,9 +1697,9 @@ class MurirTinApp {
     this.mmNitroFill.style.width = nitroPct;
     this.mmHealthFill.style.width = `${Math.round((hp / Math.max(1, this.sim.maxHealth)) * 100)}%`;
 
-    if (this.isPlaying && !this.mpMode) {
+    if (this.isPlaying && !this.mpMode && !this.dailyMode) {
       const m = this.sim.activeMission;
-      this.hudMission.textContent = `🎯 ${m.title} (${m.progress}/${m.target})`;
+      this.hudMission.textContent = `🎯 ${getMissionTitleLocalized(m, lang)} (${m.progress}/${m.target})`;
       this.hudMission.classList.remove('hidden');
 
       if (this.challenge) {
@@ -1549,30 +1715,39 @@ class MurirTinApp {
   }
 
   private populateMultiplayerSelectors(): void {
+    const lang = this.store.get().language;
     const setupSel = document.getElementById('mp-route-select') as HTMLSelectElement;
     const lobbySel = document.getElementById('mp-lobby-route-select') as HTMLSelectElement;
     const startSel = document.getElementById('mp-custom-start') as HTMLSelectElement;
     const endSel = document.getElementById('mp-custom-end') as HTMLSelectElement;
 
+    const prevSetup = setupSel.value;
+    const prevLobby = lobbySel.value;
+    const prevStart = startSel.value || 'bogura';
+    const prevEnd = endSel.value || 'sirajganj';
+
     setupSel.innerHTML = '';
     lobbySel.innerHTML = '';
     for (const preset of SPRINT_ROUTE_PRESETS) {
-      const o1 = new Option(`${preset.label}`, preset.id);
-      const o2 = new Option(`${preset.label}`, preset.id);
-      setupSel.add(o1);
-      lobbySel.add(o2);
+      const lbl = getSprintRouteText(preset, lang).label;
+      setupSel.add(new Option(lbl, preset.id));
+      lobbySel.add(new Option(lbl, preset.id));
     }
-    setupSel.add(new Option('🛠️ কাস্টম রুট তৈরি করুন', 'custom'));
+    setupSel.add(
+      new Option(lang === 'bn' ? '🛠️ কাস্টম রুট তৈরি করুন' : '🛠️ Create Custom Route', 'custom')
+    );
 
     startSel.innerHTML = '';
     endSel.innerHTML = '';
     for (const seg of BD_ROUTE_SEGMENTS) {
-      const cleanName = seg.name.replace(' 🌉', '').replace(' 🏖️', '');
+      const cleanName = getSegmentName(seg, lang).replace(' 🌉', '').replace(' 🏖️', '');
       startSel.add(new Option(cleanName, seg.id));
       endSel.add(new Option(cleanName, seg.id));
     }
-    startSel.value = 'bogura';
-    endSel.value = 'sirajganj';
+    if (prevSetup) setupSel.value = prevSetup;
+    if (prevLobby) lobbySel.value = prevLobby;
+    startSel.value = prevStart;
+    endSel.value = prevEnd;
   }
 
   private readSelectedCreateRoute(): SprintRouteConfig {
@@ -1927,6 +2102,9 @@ class MurirTinApp {
 
   private beginRaceCountdown(room: RaceRoomState, serverTime: number): void {
     this.stopMpPolling();
+    this.dailyMode = false;
+    this.activeDaily = null;
+    this.dailyHudStrip.classList.add('hidden');
     this.updateServerClockOffset(serverTime, this.mpLastRttMs);
     this.activeRoom = room;
     this.mpMode = true;
@@ -2201,6 +2379,378 @@ class MurirTinApp {
     this.titleOverlay.classList.remove('hidden');
     this.createSimulationFromSave(this.activeStartM);
     this.refreshHud();
+  }
+
+  private bindDailyAndOnboardingControls(): void {
+    document.getElementById('btn-play-daily')!.addEventListener('click', () => {
+      this.startDailyChallengeRun();
+    });
+    document.getElementById('btn-open-onboarding-title')!.addEventListener('click', () => {
+      this.openOnboardingDialog();
+    });
+    document.getElementById('btn-onboarding-daily')!.addEventListener('click', () => {
+      const skip = (document.getElementById('toggle-onboarding-skip') as HTMLInputElement).checked;
+      setOnboardingDismissed(skip);
+      this.onboardingDialog.close();
+      this.startDailyChallengeRun();
+    });
+    document.getElementById('btn-onboarding-close')!.addEventListener('click', () => {
+      const skip = (document.getElementById('toggle-onboarding-skip') as HTMLInputElement).checked;
+      setOnboardingDismissed(skip);
+      this.onboardingDialog.close();
+    });
+    document.getElementById('btn-daily-replay')!.addEventListener('click', () => {
+      this.dailyResultDialog.close();
+      this.startDailyChallengeRun();
+    });
+    document.getElementById('btn-daily-home')!.addEventListener('click', () => {
+      this.exitDailyModeToMenu();
+    });
+  }
+
+  private openOnboardingDialog(): void {
+    this.modalPaused = true;
+    this.clearActiveInputs();
+    (document.getElementById('toggle-onboarding-skip') as HTMLInputElement).checked = isOnboardingDismissed();
+    if (!this.onboardingDialog.open) {
+      this.onboardingDialog.showModal();
+    }
+  }
+
+  private refreshDailyMenuCard(): void {
+    const lang = this.store.get().language;
+    const todayUtc = getUtcDateString();
+    this.lastMenuUtcDate = todayUtc;
+    const cfg = getDailyChallenge(todayUtc);
+    const skin = BUS_SKINS.find((b) => b.id === cfg.busSkinId) ?? BUS_SKINS[0];
+    const busName = getBusText(skin, lang).name;
+    const routeLabel = getDailyRouteLabel(cfg.route, lang);
+    const stats = this.dailyStats.getStats(todayUtc);
+    const streak = this.dailyStats.getEffectiveStreak(todayUtc);
+
+    document.getElementById('daily-menu-date')!.textContent = cfg.dateStr;
+    document.getElementById('daily-menu-streak')!.textContent =
+      lang === 'bn'
+        ? `🔥 ${streak} দিন`
+        : `🔥 ${streak} ${streak === 1 ? 'Day' : 'Days'}`;
+
+    const metaEl = document.getElementById('daily-menu-meta')!;
+    metaEl.innerHTML = '';
+    const swatch = document.createElement('span');
+    swatch.className = 'daily-bus-swatch';
+    swatch.style.background = cfg.busColorHex;
+    const info = document.createElement('span');
+    info.textContent =
+      lang === 'bn'
+        ? `${busName} • ${routeLabel} • টার্গেট ${cfg.targetTimeSec}s • সর্বোচ্চ ${cfg.maxCollisions} ধাক্কা • ${cfg.trafficMultiplier}x ট্রাফিক`
+        : `${busName} • ${routeLabel} • Target ${cfg.targetTimeSec}s • Max ${cfg.maxCollisions} Hits • ${cfg.trafficMultiplier}x Traffic`;
+    metaEl.append(swatch, info);
+
+    const statusEl = document.getElementById('daily-menu-status')!;
+    const playBtn = document.getElementById('btn-play-daily') as HTMLButtonElement;
+    if (stats.dailyCompletedToday && stats.todayBestTimeSec !== null) {
+      statusEl.textContent =
+        lang === 'bn'
+          ? `✅ আজকের চ্যালেঞ্জ ক্লিয়ার — বেস্ট: ${stats.todayBestScore}/1000 (${stats.todayBestTimeSec.toFixed(1)}s)`
+          : `✅ Cleared Today — Best: ${stats.todayBestScore}/1000 (${stats.todayBestTimeSec.toFixed(1)}s)`;
+      playBtn.innerHTML =
+        lang === 'bn'
+          ? '<span aria-hidden="true">🔁</span> আবার ডেইলি চ্যালেঞ্জ খেলুন'
+          : '<span aria-hidden="true">🔁</span> Replay Daily Challenge';
+    } else {
+      statusEl.textContent =
+        lang === 'bn'
+          ? '🎯 স্ট্রিক ধরে রাখতে 00:00 UTC-এর আগে আজকের চ্যালেঞ্জ ক্লিয়ার করুন!'
+          : '🎯 Clear today’s shared challenge before 00:00 UTC to keep your streak alive!';
+      playBtn.innerHTML =
+        lang === 'bn'
+          ? '<span aria-hidden="true">⚡</span> ডেইলি চ্যালেঞ্জ খেলুন'
+          : '<span aria-hidden="true">⚡</span> Play Daily Challenge';
+    }
+
+    this.tickDailyCountdown();
+  }
+
+  private startDailyCountdownLoop(): void {
+    if (this.dailyCountdownTimer) {
+      window.clearInterval(this.dailyCountdownTimer);
+    }
+    this.tickDailyCountdown();
+    this.dailyCountdownTimer = window.setInterval(() => this.tickDailyCountdown(), 1000);
+  }
+
+  private tickDailyCountdown(): void {
+    const todayUtc = getUtcDateString();
+    if (this.lastMenuUtcDate && this.lastMenuUtcDate !== todayUtc) {
+      this.refreshDailyMenuCard();
+      return;
+    }
+    const cd = getNextUtcResetCountdown();
+    const menuCd = document.getElementById('daily-menu-countdown');
+    if (menuCd) {
+      menuCd.textContent = `⏳ ${cd.formatted}`;
+    }
+    const resCd = document.getElementById('daily-res-countdown');
+    if (resCd && this.dailyResultDialog.open) {
+      resCd.textContent = `Next in ${cd.formatted}`;
+    }
+  }
+
+  private startDailyChallengeRun(): void {
+    if (this.titleNameInput.value.trim()) {
+      this.savePlayerName(this.titleNameInput.value);
+    }
+    if (this.onboardingDialog.open) this.onboardingDialog.close();
+    if (this.dailyResultDialog.open) this.dailyResultDialog.close();
+    if (this.pauseDialog.open) this.pauseDialog.close();
+
+    const cfg = getDailyChallenge(getUtcDateString());
+    const skin = BUS_SKINS.find((b) => b.id === cfg.busSkinId) ?? BUS_SKINS[0];
+
+    this.mpMode = false;
+    this.activeDaily = cfg;
+    this.dailyMode = true;
+    this.dailyRand = createSeededRandom(cfg.seed);
+
+    this.audio.unlock();
+    this.audio.playHydraulicHorn();
+    this.clearActiveInputs();
+    this.world.clearRemoteRacers();
+    this.world.resetEffects();
+
+    this.sim = new RoadSimulation(1, 1, 1, skin.bonusSpeed, 0);
+    this.sim.startDailyChallenge(
+      cfg.startM,
+      cfg.finishM,
+      cfg.targetTimeSec,
+      cfg.maxCollisions,
+      cfg.trafficMultiplier
+    );
+    this.bankedTakaInRun = 0;
+    this.scoreSubmittedForRun = false;
+    this.audio.setPreferences(
+      this.store.get().soundEnabled,
+      this.store.get().sfxVolume,
+      this.store.get().engineVolume
+    );
+
+    this.world.setBusSkin(cfg.busSkinId);
+    this.world.syncRemoteRacers(this.sim, [], cfg.finishM);
+
+    this.titleOverlay.classList.add('hidden');
+    this.raceHudStrip.classList.add('hidden');
+    this.dailyHudStrip.classList.remove('hidden');
+    this.driveControls.classList.remove('hidden');
+    this.minimapWidget.classList.remove('hidden');
+    this.modalPaused = false;
+    this.isPlaying = true;
+    this.lastTime = performance.now();
+
+    try {
+      window.history.pushState({ murirTinPlaying: true }, '');
+    } catch {
+      // Ignore history restrictions
+    }
+
+    const lang = this.store.get().language;
+    this.refreshHud();
+    this.refreshDailyHud();
+    this.showCallout(
+      `📅 Daily #${cfg.dateStr}: ${getDailyRouteLabel(cfg.route, lang)} (${cfg.targetTimeSec}s Target)!`
+    );
+  }
+
+  private refreshDailyHud(): void {
+    const cfg = this.activeDaily;
+    if (!cfg) return;
+    const elapsed = this.sim.dailyElapsedSec;
+    const remainingSec = Math.max(0, cfg.targetTimeSec - elapsed);
+    this.dailyHudTime.textContent = `⏱️ ${elapsed.toFixed(1)}s / ${cfg.targetTimeSec}s`;
+    this.dailyHudTime.classList.toggle('is-danger', remainingSec <= 10);
+
+    const hits = this.sim.dailyCollisions;
+    this.dailyHudHits.textContent = `💥 Collisions: ${hits}/${cfg.maxCollisions}`;
+    this.dailyHudHits.classList.toggle('is-danger', hits >= cfg.maxCollisions - 1);
+
+    const remainM = Math.max(0, cfg.finishM - this.sim.distanceM);
+    this.dailyHudDist.textContent = `📍 ${(remainM / 100).toFixed(1)} km left`;
+
+    const pct = Math.max(
+      0,
+      Math.min(100, ((this.sim.distanceM - cfg.startM) / Math.max(1, cfg.distanceM)) * 100)
+    );
+    this.dailyProgressFill.style.width = `${pct.toFixed(1)}%`;
+  }
+
+  private onDailyChallengeEnded(cleared: boolean): void {
+    const cfg = this.activeDaily;
+    if (!cfg) return;
+
+    this.isPlaying = false;
+    this.clearActiveInputs();
+    this.refreshDailyHud();
+
+    const elapsedSec = Number(this.sim.dailyElapsedSec.toFixed(1));
+    const collisions = this.sim.dailyCollisions;
+    const distanceCoveredM = Math.max(0, Math.min(cfg.distanceM, this.sim.distanceM - cfg.startM));
+    const score = calculateDailyScore({
+      cleared,
+      elapsedSec,
+      targetTimeSec: cfg.targetTimeSec,
+      collisions,
+      maxCollisions: cfg.maxCollisions,
+      distanceCoveredM,
+      totalDistanceM: cfg.distanceM,
+    });
+
+    const recorded = this.dailyStats.recordAttempt(cfg.dateStr, cleared, score, elapsedSec);
+
+    if (cleared) {
+      const unbanked = Math.max(0, this.sim.takaEarned - this.bankedTakaInRun);
+      this.bankedTakaInRun += unbanked;
+      this.store.update((d) => {
+        d.taka += unbanked + 300;
+      });
+      this.refreshTitleStats();
+    }
+
+    const failReason: DailyRunResult['failReason'] = cleared
+      ? null
+      : this.sim.dailyOutcome === 'failed_time'
+        ? 'time'
+        : 'collisions';
+
+    const lang = this.store.get().language;
+    const skin = BUS_SKINS.find((b) => b.id === cfg.busSkinId) ?? BUS_SKINS[0];
+    const localizedBusName = getBusText(skin, lang).name;
+    const localizedRouteLabel = getDailyRouteLabel(cfg.route, lang);
+
+    const result: DailyRunResult = {
+      dateStr: cfg.dateStr,
+      cleared,
+      failReason,
+      elapsedSec,
+      targetTimeSec: cfg.targetTimeSec,
+      collisions,
+      maxCollisions: cfg.maxCollisions,
+      distanceCoveredM,
+      totalDistanceM: cfg.distanceM,
+      score,
+      streakAfter: recorded.effectiveStreak,
+      isNewDailyBest: recorded.isNewDailyBest,
+      busName: localizedBusName,
+      routeLabel: localizedRouteLabel,
+    };
+
+    const titleEl = document.getElementById('daily-res-title')!;
+    const subEl = document.getElementById('daily-res-subtitle')!;
+    titleEl.textContent = cleared
+      ? '✅ DAILY CHALLENGE CLEARED'
+      : '❌ CHALLENGE FAILED';
+    subEl.classList.toggle('is-cleared', cleared);
+    subEl.classList.toggle('is-failed', !cleared);
+
+    if (cleared) {
+      subEl.textContent = `${localizedRouteLabel} • ${localizedBusName}${recorded.isNewDailyBest ? ' • 🌟 NEW TODAY BEST!' : ''}`;
+    } else if (failReason === 'time') {
+      subEl.textContent = `⏱️ Target time (${cfg.targetTimeSec}s) expired — ${((cfg.distanceM - distanceCoveredM) / 100).toFixed(1)} km short.`;
+    } else {
+      subEl.textContent = `💥 Max collisions (${cfg.maxCollisions}/${cfg.maxCollisions}) reached on ${localizedRouteLabel}.`;
+    }
+
+    document.getElementById('daily-res-time')!.textContent = `${elapsedSec.toFixed(1)}s / ${cfg.targetTimeSec}s`;
+    document.getElementById('daily-res-hits')!.textContent = `${collisions} / ${cfg.maxCollisions}`;
+    document.getElementById('daily-res-score')!.textContent = `${score} / 1000`;
+    document.getElementById('daily-res-streak')!.textContent =
+      `🔥 ${recorded.effectiveStreak} ${recorded.effectiveStreak === 1 ? 'Day' : 'Days'}`;
+    document.getElementById('daily-res-countdown')!.textContent =
+      `Next in ${getNextUtcResetCountdown().formatted}`;
+    document.getElementById('daily-share-summary')!.textContent = formatDailyShareText(result);
+
+    this.refreshDailyMenuCard();
+    window.setTimeout(() => {
+      if (!this.dailyResultDialog.open) {
+        this.modalPaused = true;
+        this.dailyResultDialog.showModal();
+      }
+    }, 380);
+  }
+
+  private exitDailyModeToMenu(): void {
+    if (this.dailyResultDialog.open) this.dailyResultDialog.close();
+    if (this.pauseDialog.open) this.pauseDialog.close();
+    this.dailyMode = false;
+    this.activeDaily = null;
+    this.isPlaying = false;
+    this.modalPaused = false;
+    this.clearActiveInputs();
+    this.dailyHudStrip.classList.add('hidden');
+    this.driveControls.classList.add('hidden');
+    this.minimapWidget.classList.add('hidden');
+    this.world.clearRemoteRacers();
+    this.createSimulationFromSave(this.activeStartM);
+    this.world.setBusSkin(this.store.get().selectedSkin);
+    this.titleOverlay.classList.remove('hidden');
+    this.populateHubSelector();
+    this.refreshDailyMenuCard();
+    this.refreshHud();
+  }
+
+  private setLanguage(lang: Language): void {
+    this.store.update((d) => {
+      d.language = lang;
+    });
+    this.applyLanguage(lang);
+  }
+
+  private applyLanguage(lang: Language): void {
+    document.documentElement.lang = lang;
+    document.title = tr(lang, 'docTitle');
+
+    document.querySelectorAll<HTMLElement>('[data-i18n]').forEach((el) => {
+      const key = el.dataset.i18n as keyof typeof STATIC_I18N | undefined;
+      if (key && STATIC_I18N[key]) {
+        el.textContent = STATIC_I18N[key][lang];
+      }
+    });
+
+    document.querySelectorAll<HTMLElement>('[data-i18n-html]').forEach((el) => {
+      const key = el.dataset.i18nHtml as keyof typeof STATIC_I18N | undefined;
+      if (key && STATIC_I18N[key]) {
+        el.innerHTML = STATIC_I18N[key][lang];
+      }
+    });
+
+    document.querySelectorAll<HTMLButtonElement>('.lang-btn').forEach((btn) => {
+      btn.classList.toggle('is-active', btn.dataset.lang === lang);
+    });
+    const langSelect = document.getElementById('select-language') as HTMLSelectElement | null;
+    if (langSelect) langSelect.value = lang;
+
+    this.titleNameInput.placeholder =
+      lang === 'bn' ? 'আপনার নাম লিখুন (যেমন: ওস্তাদ সাআদ)' : 'Enter your driver name (e.g. Saad)';
+    this.gameoverNameInput.placeholder =
+      lang === 'bn' ? 'আপনার নাম লিখুন...' : 'Enter your name...';
+    const mpCreate = document.getElementById('mp-name-create') as HTMLInputElement | null;
+    const mpJoin = document.getElementById('mp-name-join') as HTMLInputElement | null;
+    const mpCode = document.getElementById('mp-join-code') as HTMLInputElement | null;
+    if (mpCreate) mpCreate.placeholder = lang === 'bn' ? 'আপনার নাম...' : 'Your name...';
+    if (mpJoin) mpJoin.placeholder = lang === 'bn' ? 'আপনার নাম...' : 'Your name...';
+    if (mpCode) mpCode.placeholder = lang === 'bn' ? 'যেমন: K7M9P' : 'e.g. K7M9P';
+
+    this.bdMap.setLanguage(lang);
+    this.populateHubSelector();
+    this.populateMultiplayerSelectors();
+    this.renderKeymapList();
+    this.refreshDailyMenuCard();
+    this.refreshHud();
+
+    if (this.garageDialog.open) {
+      this.renderGarage();
+    }
+    if (this.mpDialog.open && this.activeRoom) {
+      this.renderLobbyRoom();
+    }
   }
 }
 

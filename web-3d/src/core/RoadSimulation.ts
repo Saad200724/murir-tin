@@ -73,6 +73,8 @@ export interface SimEvent {
     | 'hub_unlocked'
     | 'route_complete'
     | 'race_finish'
+    | 'daily_cleared'
+    | 'daily_failed'
     | 'gameover';
   callout: string;
   takaDelta: number;
@@ -154,6 +156,17 @@ export class RoadSimulation {
   public raceFinished = false;
   public raceSlowdownTimer = 0;
 
+  // Deterministic Daily Challenge State
+  public dailyMode = false;
+  public dailyStartM = 0;
+  public dailyFinishM = 0;
+  public dailyTargetTimeSec = 0;
+  public dailyElapsedSec = 0;
+  public dailyCollisions = 0;
+  public dailyMaxCollisions = 3;
+  public dailyOutcome: 'none' | 'cleared' | 'failed_time' | 'failed_collisions' = 'none';
+  public trafficDensityMultiplier = 1.0;
+
   // Explore Bangladesh Route, Slope & Weather State
   public currentSegment: RouteSegment = BD_ROUTE_SEGMENTS[0];
   public nextSegment: RouteSegment = BD_ROUTE_SEGMENTS[1];
@@ -224,6 +237,28 @@ export class RoadSimulation {
     this.playerX = LANE_CENTERS[clampedLane];
   }
 
+  public startDailyChallenge(
+    startM: number,
+    finishM: number,
+    targetTimeSec: number,
+    maxCollisions = 3,
+    trafficDensityMultiplier = 1.0
+  ): void {
+    this.reset(startM);
+    this.dailyMode = true;
+    this.dailyStartM = startM;
+    this.dailyFinishM = finishM;
+    this.dailyTargetTimeSec = targetTimeSec;
+    this.dailyElapsedSec = 0;
+    this.dailyCollisions = 0;
+    this.dailyMaxCollisions = Math.max(1, maxCollisions);
+    this.dailyOutcome = 'none';
+    this.trafficDensityMultiplier = Math.max(0.5, trafficDensityMultiplier);
+    this.maxHealth = this.dailyMaxCollisions;
+    this.health = this.dailyMaxCollisions;
+    this.playerX = LANE_CENTERS[1];
+  }
+
   public reset(startDistanceM = 0): void {
     this.playerX = -1.5;
     this.playerVx = 0;
@@ -251,6 +286,15 @@ export class RoadSimulation {
     this.raceFinishM = 0;
     this.raceFinished = false;
     this.raceSlowdownTimer = 0;
+    this.dailyMode = false;
+    this.dailyStartM = 0;
+    this.dailyFinishM = 0;
+    this.dailyTargetTimeSec = 0;
+    this.dailyElapsedSec = 0;
+    this.dailyCollisions = 0;
+    this.dailyMaxCollisions = 3;
+    this.dailyOutcome = 'none';
+    this.trafficDensityMultiplier = 1.0;
 
     this.totalTollPaid = 0;
     this.bridgesCrossed = 0;
@@ -322,7 +366,7 @@ export class RoadSimulation {
   }
 
   public revive(): boolean {
-    if (this.revivesUsed >= 1) return false;
+    if (this.dailyMode || this.revivesUsed >= 1) return false;
     this.revivesUsed += 1;
     this.crashed = false;
     this.health = Math.max(2, Math.ceil(this.maxHealth / 2));
@@ -423,7 +467,7 @@ export class RoadSimulation {
     rand: () => number = Math.random,
     steerSensitivity = 1.0
   ): SimEvent[] {
-    if (this.crashed) return [];
+    if (this.crashed || (this.dailyMode && this.dailyOutcome !== 'none')) return [];
     const safeDt = Math.min(0.05, Math.max(0.001, dt));
     const events: SimEvent[] = [];
 
@@ -489,6 +533,30 @@ export class RoadSimulation {
         callout: '🏁 ফিনিশ লাইন পার! দারুণ ড্রাইভ ওস্তাদ!',
         takaDelta: 0,
       });
+    }
+
+    if (this.dailyMode && this.dailyOutcome === 'none') {
+      this.dailyElapsedSec += safeDt;
+      if (this.distanceM >= this.dailyFinishM) {
+        this.dailyOutcome = 'cleared';
+        this.score += 1000;
+        events.push({
+          type: 'daily_cleared',
+          callout: '🏆 DAILY CHALLENGE CLEARED! অসাধারণ ড্রাইভ!',
+          takaDelta: 0,
+        });
+        return events;
+      }
+      if (this.dailyElapsedSec >= this.dailyTargetTimeSec) {
+        this.dailyOutcome = 'failed_time';
+        this.crashed = true;
+        events.push({
+          type: 'daily_failed',
+          callout: '⏱️ সময় শেষ! Target Time-এর মধ্যে পৌঁছানো যায়নি!',
+          takaDelta: 0,
+        });
+        return events;
+      }
     }
 
     // Route & Elevation Sample
@@ -647,7 +715,8 @@ export class RoadSimulation {
     this.spawnTimer -= safeDt;
     if (this.spawnTimer <= 0) {
       const difficultyRate = Math.max(0.42, 0.90 - this.distanceM * 0.000018);
-      this.spawnTimer = difficultyRate * (0.82 + rand() * 0.42);
+      this.spawnTimer =
+        (difficultyRate / Math.max(0.5, this.trafficDensityMultiplier)) * (0.82 + rand() * 0.42);
       this.spawnRandomRoadHazard(rand);
     }
 
@@ -672,7 +741,7 @@ export class RoadSimulation {
     }
 
     this.rivalTimer -= safeDt;
-    if (!this.raceMode && !this.rivalActive && this.rivalTimer <= 0 && !this.hasTollGateNear(-95)) {
+    if (!this.raceMode && !this.dailyMode && !this.rivalActive && this.rivalTimer <= 0 && !this.hasTollGateNear(-95)) {
       this.rivalActive = true;
       this.rivalTimer = 18;
       const rivalLane = this.playerX < 0 ? 2 : 1;
@@ -835,7 +904,7 @@ export class RoadSimulation {
     }
 
     if (ent.kind === 'wrench_pickup') {
-      if (this.health < this.maxHealth) {
+      if (!this.dailyMode && this.health < this.maxHealth) {
         this.health = Math.min(this.maxHealth, this.health + 1);
         this.score += 100;
         events.push({
@@ -950,6 +1019,36 @@ export class RoadSimulation {
     gameoverCallout: string,
     takaDelta: number
   ): void {
+    if (this.dailyMode) {
+      this.dailyCollisions += 1;
+      this.invulnTimer = 1.35;
+      this.chapaniCombo = 0;
+      this.feverActive = false;
+      this.speed = Math.max(12, this.speed * 0.55);
+      this.health = Math.max(0, this.dailyMaxCollisions - this.dailyCollisions);
+
+      if (this.dailyCollisions >= this.dailyMaxCollisions) {
+        this.dailyOutcome = 'failed_collisions';
+        this.crashed = true;
+        events.push({
+          type: 'daily_failed',
+          callout: `💥 ম্যাক্স কলিশন (${this.dailyCollisions}/${this.dailyMaxCollisions})! ডেইলি চ্যালেঞ্জ ফেইল!`,
+          takaDelta,
+          x: this.playerX,
+          z: 0,
+        });
+      } else {
+        events.push({
+          type: nonFatalType,
+          callout: `💥 কলিশন (${this.dailyCollisions}/${this.dailyMaxCollisions})! সাবধানে ওস্তাদ!`,
+          takaDelta,
+          x: hitX,
+          z: hitZ,
+        });
+      }
+      return;
+    }
+
     this.health -= 1;
     this.invulnTimer = 1.35;
     this.chapaniCombo = 0;
