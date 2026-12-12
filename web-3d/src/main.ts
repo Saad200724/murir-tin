@@ -220,6 +220,16 @@ class MurirTinApp {
     const pendingRoomCode = this.parseChallengeParams();
 
     this.createSimulationFromSave(0);
+    this.bdMap = new BangladeshMapView(
+      document.getElementById('bd-map-mount')!,
+      (seg) => {
+        if (this.mpMode || this.dailyMode) return;
+        this.activeStartM = seg.startM;
+        this.pauseDialog.close();
+        this.startNewRun(seg.startM);
+      },
+      this.store.get().language
+    );
     this.populateHubSelector();
     this.populateMultiplayerSelectors();
     this.bindPauseTabs();
@@ -233,24 +243,13 @@ class MurirTinApp {
     this.refreshTitleStats();
     this.refreshDailyMenuCard();
     this.startDailyCountdownLoop();
+    this.refreshHud();
 
     this.world = new DhakaWorld3D(this.stageEl);
     this.stageEl.addEventListener('webglcontextlost', (e) => {
       e.preventDefault();
     });
     this.applySavedVisualAudioSettings();
-
-    this.bdMap = new BangladeshMapView(
-      document.getElementById('bd-map-mount')!,
-      (seg) => {
-        if (this.mpMode || this.dailyMode) return;
-        this.activeStartM = seg.startM;
-        this.pauseDialog.close();
-        this.startNewRun(seg.startM);
-      },
-      this.store.get().language
-    );
-    this.refreshHud();
 
     try {
       await this.world.preloadModels();
@@ -2756,7 +2755,7 @@ class MurirTinApp {
     if (mpJoin) mpJoin.placeholder = lang === 'bn' ? 'আপনার নাম...' : 'Your name...';
     if (mpCode) mpCode.placeholder = lang === 'bn' ? 'যেমন: K7M9P' : 'e.g. K7M9P';
 
-    this.bdMap.setLanguage(lang);
+    this.bdMap?.setLanguage(lang);
     this.populateHubSelector();
     this.populateMultiplayerSelectors();
     this.renderKeymapList();
