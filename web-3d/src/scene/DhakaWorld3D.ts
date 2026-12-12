@@ -1136,9 +1136,12 @@ export class DhakaWorld3D {
       (p.mesh.material as THREE.MeshBasicMaterial).opacity = alpha;
     }
 
-    // Dynamic Chase Camera + Camera Mode + Slope LookAt + Shake
-    const baseFov = this.cameraMode === 'wide' ? 64 : this.cameraMode === 'close' ? 50 : 56;
-    const targetFov = sim.nitroActive ? baseFov + 10 : sim.feverActive ? baseFov + 4 : baseFov;
+    // Dynamic Chase Camera + Camera Mode + Portrait Mobile FOV Boost + Slope LookAt + Shake
+    const aspect = this.camera.aspect;
+    const portraitFovBoost = aspect < 0.9 ? Math.min(18, (0.9 - aspect) * 34) : 0;
+    const baseFov =
+      (this.cameraMode === 'wide' ? 64 : this.cameraMode === 'close' ? 50 : 56) + portraitFovBoost;
+    const targetFov = sim.nitroActive ? baseFov + 9 : sim.feverActive ? baseFov + 4 : baseFov;
     this.camera.fov = THREE.MathUtils.lerp(this.camera.fov, targetFov, Math.min(1, dt * 6));
     this.camera.updateProjectionMatrix();
 
@@ -1146,15 +1149,15 @@ export class DhakaWorld3D {
     const sx = (Math.random() - 0.5) * this.cameraShake * 0.45;
     const sy = (Math.random() - 0.5) * this.cameraShake * 0.35;
 
-    const aspect = this.camera.aspect;
     const modeH = this.cameraMode === 'close' ? 4.4 : this.cameraMode === 'wide' ? 6.8 : 5.6;
     const modeB = this.cameraMode === 'close' ? 7.6 : this.cameraMode === 'wide' ? 11.8 : 9.8;
-    const camHeight = (aspect < 0.85 ? modeH + 1.5 : modeH) - sim.slopePitch * 7;
-    const camBack = aspect < 0.85 ? modeB + 2.8 : modeB;
+    const isPortrait = aspect < 0.85;
+    const camHeight = (isPortrait ? modeH + 1.8 : modeH) - sim.slopePitch * 7;
+    const camBack = isPortrait ? modeB + 3.2 : modeB;
     const camX = THREE.MathUtils.lerp(this.camera.position.x, sim.playerX * 0.52, Math.min(1, dt * 7));
 
     this.camera.position.set(camX + sx, camHeight + sy, camBack);
-    this.camera.lookAt(sim.playerX * 0.45, 1.35 + sim.slopePitch * 12, -14);
+    this.camera.lookAt(sim.playerX * 0.45, (isPortrait ? 1.15 : 1.35) + sim.slopePitch * 12, isPortrait ? -16 : -14);
 
     this.renderer.render(this.scene, this.camera);
   }
