@@ -93,7 +93,7 @@ class MurirTinApp {
   private world!: DhakaWorld3D;
   private sim!: RoadSimulation;
   private bdMap!: BangladeshMapView;
-  private showroom!: GarageShowroom3D;
+  private showroom: GarageShowroom3D | null = null;
   private showroomIndex = 0;
 
   private isPlaying = false;
@@ -219,21 +219,6 @@ class MurirTinApp {
     wireCopyButtons();
     const pendingRoomCode = this.parseChallengeParams();
 
-    this.world = new DhakaWorld3D(this.stageEl);
-    this.showroom = new GarageShowroom3D(document.getElementById('showroom-stage')!);
-    this.applySavedVisualAudioSettings();
-
-    this.bdMap = new BangladeshMapView(
-      document.getElementById('bd-map-mount')!,
-      (seg) => {
-        if (this.mpMode || this.dailyMode) return;
-        this.activeStartM = seg.startM;
-        this.pauseDialog.close();
-        this.startNewRun(seg.startM);
-      },
-      this.store.get().language
-    );
-
     this.createSimulationFromSave(0);
     this.populateHubSelector();
     this.populateMultiplayerSelectors();
@@ -248,11 +233,32 @@ class MurirTinApp {
     this.refreshTitleStats();
     this.refreshDailyMenuCard();
     this.startDailyCountdownLoop();
+
+    this.world = new DhakaWorld3D(this.stageEl);
+    this.stageEl.addEventListener('webglcontextlost', (e) => {
+      e.preventDefault();
+    });
+    this.applySavedVisualAudioSettings();
+
+    this.bdMap = new BangladeshMapView(
+      document.getElementById('bd-map-mount')!,
+      (seg) => {
+        if (this.mpMode || this.dailyMode) return;
+        this.activeStartM = seg.startM;
+        this.pauseDialog.close();
+        this.startNewRun(seg.startM);
+      },
+      this.store.get().language
+    );
     this.refreshHud();
 
-    await this.world.preloadModels();
-    this.world.setBusSkin(this.store.get().selectedSkin);
-    this.world.sync(this.sim, 0.016);
+    try {
+      await this.world.preloadModels();
+      this.world.setBusSkin(this.store.get().selectedSkin);
+      this.world.sync(this.sim, 0.016);
+    } catch (err) {
+      console.error('3D model preload failed, continuing with fallback geometry:', err);
+    }
 
     // Fetch live #1 Champion for 3D Highway Billboard #0!
     void this.syncLiveChampionBillboard();
@@ -614,10 +620,11 @@ class MurirTinApp {
       this.clearActiveInputs();
       const selIdx = BUS_SKINS.findIndex((b) => b.id === this.store.get().selectedSkin);
       this.showroomIndex = selIdx >= 0 ? selIdx : 0;
+      const sr = this.getOrCreateShowroom();
       this.selectGarageTab('gtab-showroom');
       this.renderGarage();
       this.garageDialog.showModal();
-      this.showroom.start();
+      sr?.start();
     };
     document.getElementById('btn-open-garage-title')!.addEventListener('click', openGarage);
     document.getElementById('btn-garage')!.addEventListener('click', openGarage);
@@ -684,7 +691,7 @@ class MurirTinApp {
     };
     this.pauseDialog.addEventListener('close', onModalClose);
     this.garageDialog.addEventListener('close', () => {
-      this.showroom.stop();
+      this.showroom?.stop();
       if (this.reopenMpAfterGarage && this.activeRoom && this.mpPlayerId) {
         this.reopenMpAfterGarage = false;
         const me = this.activeRoom.players.find((p) => p.id === this.mpPlayerId);
@@ -1114,7 +1121,7 @@ class MurirTinApp {
         this.raceCountdownEl.classList.add('hidden');
       }
 
-      if (this.isPlaying && !this.sim.crashed && !this.modalPaused) {
+      if (this.isPlaying && !this.sim.crashed && !this.modalPaused && !this.anyDialogOpen()) {
         const input = this.readInput(dt);
         const rng = this.mpMode ? this.mpRaceRand : this.dailyMode ? this.dailyRand : Math.random;
         const events = this.sim.step(dt, input, rng, this.store.get().steerSensitivity);
@@ -1474,6 +1481,17 @@ class MurirTinApp {
     }, 2400);
   }
 
+  private getOrCreateShowroom(): GarageShowroom3D | null {
+    if (this.showroom) return this.showroom;
+    try {
+      this.showroom = new GarageShowroom3D(document.getElementById('showroom-stage')!);
+    } catch (err) {
+      console.error('Garage 3D showroom init failed:', err);
+      this.showroom = null;
+    }
+    return this.showroom;
+  }
+
   private selectGarageTab(tabId: 'gtab-showroom' | 'gtab-upgrades'): void {
     const tabs = Array.from(this.garageDialog.querySelectorAll<HTMLButtonElement>('[role="tab"]'));
     const panels = Array.from(this.garageDialog.querySelectorAll<HTMLElement>('[role="tabpanel"]'));
@@ -1484,7 +1502,7 @@ class MurirTinApp {
       panel.hidden = panel.getAttribute('aria-labelledby') !== tabId;
     }
     if (tabId === 'gtab-showroom') {
-      this.showroom.resize();
+      this.showroom?.resize();
     }
   }
 
@@ -1599,7 +1617,7 @@ class MurirTinApp {
       dotsMount.appendChild(dot);
     });
 
-    this.showroom.showBus(this.world.buildBusPreviewClone(skin.id));
+    this.getOrCreateShowroom()?.showBus(this.world.buildBusPreviewClone(skin.id));
   }
 
   private renderGarage(): void {
